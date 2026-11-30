@@ -14,10 +14,10 @@ Each milestone is scoped to 2–5 cohesive files with clear verification criteri
 ## Milestone 2: Persistence Stores & Offline Manifest Discovery Engine
 **Goal:** Persist settings/games atomically in `%AppData%\SaveBackupManager\` and auto-detect installed game saves from the bundled offline manifest without overwriting user-customized paths.
 
-- [ ] Create embedded `Resources/manifest.json` (curated Windows save paths including legacy titles + ~30 popular PC games across Steam/GOG/Epic/Game Pass).
-- [ ] Implement `PathResolver` (Windows known folders, `%ENV_VAR%`, Steam userdata wildcard resolution) and `JsonSettingsStore` / `JsonGameLibraryStore` (atomic `.tmp` writes).
-- [ ] Implement `ManifestRepository` (embedded fallback + cached override + optional HTTP update) and `GameDiscoveryService` (disk presence filter + `IsUserCustomized` override protection).
-- [ ] Add unit tests for path expansion, presence filtering, and override protection.
+- [x] Create embedded `Resources/manifest.json` (curated Windows save paths including legacy titles + ~30 popular PC games across Steam/GOG/Epic/Game Pass).
+- [x] Implement `PathResolver` (Windows known folders, `%ENV_VAR%`, Steam userdata wildcard resolution) and `JsonSettingsStore` / `JsonGameLibraryStore` (atomic `.tmp` writes).
+- [x] Implement `ManifestRepository` (embedded fallback + cached override + optional HTTP update) and `GameDiscoveryService` (disk presence filter + `IsUserCustomized` override protection).
+- [x] Add unit tests for path expansion, presence filtering, and override protection.
 
 ## Milestone 3: SHA-256 Deduplication & Process/File Lock Protection
 **Goal:** Detect unchanged save folders deterministically and block unsafe backup/restore writes when a game is running or files are locked.

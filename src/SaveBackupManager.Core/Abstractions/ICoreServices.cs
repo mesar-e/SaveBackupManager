@@ -71,9 +71,19 @@ public interface IGameLibraryStore
     Task SaveAsync(IReadOnlyList<GameEntry> games, CancellationToken ct = default);
 }
 
+public interface IManifestRepository
+{
+    Task<ManifestFile> LoadAsync(CancellationToken ct = default);
+    Task<ManifestUpdateResult> UpdateFromRemoteAsync(
+        AppSettings settings,
+        ISettingsStore settingsStore,
+        CancellationToken ct = default);
+}
+
 public interface IGameDiscoveryService
 {
     Task<IReadOnlyList<GameEntry>> DiscoverAndMergeAsync(
         IReadOnlyList<GameEntry> existingGames,
+        AppSettings settings,
         CancellationToken ct = default);
 }

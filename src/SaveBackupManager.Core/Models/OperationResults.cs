@@ -38,3 +38,9 @@ public sealed record RestoreResult(
     bool Succeeded,
     SnapshotInfo? PreRestoreSnapshot,
     string? ErrorMessage);
+
+public sealed record ManifestUpdateResult(
+    bool Succeeded,
+    int GameCount,
+    DateTimeOffset? UpdatedAtUtc,
+    string? ErrorMessage);

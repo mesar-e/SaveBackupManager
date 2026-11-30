@@ -1,0 +1,29 @@
+# .NET / Visual Studio / Rider / Avalonia
+bin/
+obj/
+out/
+publish/
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+*.nupkg
+*.snupkg
+TestResults/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Ll]og/
+[Ll]ogs/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

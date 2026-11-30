@@ -1,0 +1,55 @@
+# SaveBackupManager — Development Roadmap
+
+Each milestone is scoped to 2–5 cohesive files with clear verification criteria. Mark items `[x]` only after `dotnet build` and `dotnet test` pass.
+
+## Milestone 1: Repository Setup, Solution Scaffold & Core Domain Models
+**Goal:** Initialize Git connected to `https://github.com/mesar-e/SaveBackupManager.git`, create the .NET 10 3-project solution (Core, UI, Tests), define core domain models/interfaces, and verify build + test pipeline.
+
+- [x] Initialize Git (`main`), add `.gitignore`, connect remote `origin` (`https://github.com/mesar-e/SaveBackupManager.git`), and commit `GEMINI.md` + `ROADMAP.md`.
+- [x] Scaffold `SaveBackupManager.sln`, `SaveBackupManager.Core`, `SaveBackupManager.UI` (Avalonia 11.x), and `SaveBackupManager.Tests` (xUnit).
+- [x] Implement core models (`GameEntry`, `SnapshotMetadata`, `SnapshotInfo`, `AppSettings`, `ManifestEntry`, `TransferProgress`, `LockCheckResult`, `BackupPrecheckResult`) and `PathSanitizer`.
+- [x] Define core service abstractions (`IBackupEngine`, `IContentHasher`, `IProcessLockChecker`, `IPathResolver`, `IGameDiscoveryService`, `ISettingsStore`, `IGameLibraryStore`).
+- [x] Add `PathSanitizerTests` and `DomainModelTests`; verify `dotnet build` & `dotnet test` pass.
+
+## Milestone 2: Persistence Stores & Offline Manifest Discovery Engine
+**Goal:** Persist settings/games atomically in `%AppData%\SaveBackupManager\` and auto-detect installed game saves from the bundled offline manifest without overwriting user-customized paths.
+
+- [ ] Create embedded `Resources/manifest.json` (curated Windows save paths including legacy titles + ~30 popular PC games across Steam/GOG/Epic/Game Pass).
+- [ ] Implement `PathResolver` (Windows known folders, `%ENV_VAR%`, Steam userdata wildcard resolution) and `JsonSettingsStore` / `JsonGameLibraryStore` (atomic `.tmp` writes).
+- [ ] Implement `ManifestRepository` (embedded fallback + cached override + optional HTTP update) and `GameDiscoveryService` (disk presence filter + `IsUserCustomized` override protection).
+- [ ] Add unit tests for path expansion, presence filtering, and override protection.
+
+## Milestone 3: SHA-256 Deduplication & Process/File Lock Protection
+**Goal:** Detect unchanged save folders deterministically and block unsafe backup/restore writes when a game is running or files are locked.
+
+- [ ] Implement `Sha256ContentHasher` (deterministic ordinal file enumeration across multi-path slots via `IncrementalHash`).
+- [ ] Implement `ProcessLockChecker` (configured `.exe` process detection + OS file-lock probing).
+- [ ] Add unit tests verifying deterministic hashing (content change, rename, multi-slot order) and locked-file detection using open `FileStream(..., FileShare.None)`.
+
+## Milestone 4: Atomic ZIP Backup & Safe Clean-Replace Restore Engine
+**Goal:** Deliver the complete backup/restore engine with `.tmp` atomic swaps, `__sbm_meta.json`, timestamp preservation, automatic pre-restore snapshots, orphan removal, and Zip-Slip protection.
+
+- [ ] Implement `ZipBackupEngine` (`PrecheckBackupAsync`, `CreateBackupAsync`, `ListSnapshotsAsync`, `RestoreSnapshotAsync`, `DeleteSnapshotAsync`, `UpdateSnapshotNoteAsync`).
+- [ ] Ensure `CompressionLevel.Fastest` default, DOS timestamp clamping, `.tmp` cleanup on cancellation/failure, and Zip-Slip path validation.
+- [ ] Add comprehensive filesystem integration tests covering atomic backup, duplicate detection, clean-replace orphan removal, automatic pre-restore creation, and multi-path restore.
+
+## Milestone 5: Avalonia Design System & Master-Detail Shell
+**Goal:** Build the ultra-minimalist matte-dark Avalonia UI shell, design tokens, tactile transitions, and searchable left game rail.
+
+- [ ] Create `Styles/Tokens.axaml`, `Styles/Controls.axaml`, and `Styles/Motion.axaml` (matte dark palette, single bold accent, Inter typography, `scale(0.97)` press transitions).
+- [ ] Wire dependency injection and startup initialization in `App.axaml.cs`.
+- [ ] Build `MainWindow.axaml` + `MainWindowViewModel` (Master-Detail layout, instant search filter, game list rail, helpful empty states, subtle `+` and Settings icons).
+
+## Milestone 6: Backup, Profile, Restore & Safety Prompt Flows
+**Goal:** Connect the right-hand detail pane to live backup, profile switching, snapshot management, and safety confirmation dialogs.
+
+- [ ] Build `GameDetailView.axaml` + `GameDetailViewModel` (save path display + Explorer shortcut, profile switcher + inline `+ New Profile`, primary `Back Up Now` CTA with inline note & progress, clean snapshot list).
+- [ ] Build lightweight confirmation dialogs (`ConfirmDialog.axaml` / `LockWarningDialog.axaml`) for SHA-256 duplicate prompt, running-game/file-lock block, and clean-replace restore confirmation.
+- [ ] Verify full end-to-end backup → duplicate prompt → modify save → backup → restore (+ pre-restore verification) flow in the live Avalonia app.
+
+## Milestone 7: Manual Game/Path Editor, Settings & Single-File Publish
+**Goal:** Give users full manual control over games/paths/processes, configurable `BackupRoot` + on-demand manifest updates, and a verified single-file Windows release build.
+
+- [ ] Build `GameEditorDialog.axaml` + `GameEditorDialogViewModel` (add custom game, edit/add/remove multiple save paths with native folder picker, optional `.exe` process name, automatically flagging `IsUserCustomized = true`).
+- [ ] Build `SettingsDialog.axaml` + `SettingsViewModel` (`BackupRoot` folder picker, compression level, process-check toggle, on-demand "Update Manifest" button with graceful offline handling).
+- [ ] Verify Windows `win-x64` single-file publish (`dotnet publish`) and confirm the standalone `.exe` launches cleanly with embedded `manifest.json`.

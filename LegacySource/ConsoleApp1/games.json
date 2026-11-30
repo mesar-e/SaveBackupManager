@@ -1,0 +1,14 @@
+[
+  {
+    "GameName": "Deus Ex",
+    "SavePath": "%USERPROFILE%\\Documents\\Deus Ex -  Mankind Divided"
+  },
+  {
+    "GameName": "Cyberpunk 2077",
+    "SavePath": "%USERPROFILE%\\Saved Games\\CD Projekt Red\\Cyberpunk 2077"
+  },
+  {
+    "GameName": "Stellaris",
+    "SavePath": "%USERPROFILE%\\Documents\\Paradox Interactive\\Stellaris\\save games"
+  }
+]

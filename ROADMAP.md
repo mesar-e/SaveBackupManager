@@ -22,9 +22,9 @@ Each milestone is scoped to 2–5 cohesive files with clear verification criteri
 ## Milestone 3: SHA-256 Deduplication & Process/File Lock Protection
 **Goal:** Detect unchanged save folders deterministically and block unsafe backup/restore writes when a game is running or files are locked.
 
-- [ ] Implement `Sha256ContentHasher` (deterministic ordinal file enumeration across multi-path slots via `IncrementalHash`).
-- [ ] Implement `ProcessLockChecker` (configured `.exe` process detection + OS file-lock probing).
-- [ ] Add unit tests verifying deterministic hashing (content change, rename, multi-slot order) and locked-file detection using open `FileStream(..., FileShare.None)`.
+- [x] Implement `Sha256ContentHasher` (deterministic ordinal file enumeration across multi-path slots via `IncrementalHash`).
+- [x] Implement `ProcessLockChecker` (configured `.exe` process detection + OS file-lock probing).
+- [x] Add unit tests verifying deterministic hashing (content change, rename, multi-slot order) and locked-file detection using open `FileStream(..., FileShare.None)`.
 
 ## Milestone 4: Atomic ZIP Backup & Safe Clean-Replace Restore Engine
 **Goal:** Deliver the complete backup/restore engine with `.tmp` atomic swaps, `__sbm_meta.json`, timestamp preservation, automatic pre-restore snapshots, orphan removal, and Zip-Slip protection.

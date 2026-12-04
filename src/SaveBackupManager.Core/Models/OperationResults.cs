@@ -37,7 +37,8 @@ public sealed record BackupResult(
 public sealed record RestoreResult(
     bool Succeeded,
     SnapshotInfo? PreRestoreSnapshot,
-    string? ErrorMessage);
+    string? ErrorMessage,
+    string? RestoredOutputPath = null);
 
 public sealed record ManifestUpdateResult(
     bool Succeeded,

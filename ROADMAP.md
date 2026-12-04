@@ -29,9 +29,9 @@ Each milestone is scoped to 2–5 cohesive files with clear verification criteri
 ## Milestone 4: Atomic ZIP Backup & Safe Clean-Replace Restore Engine
 **Goal:** Deliver the complete backup/restore engine with `.tmp` atomic swaps, `__sbm_meta.json`, timestamp preservation, automatic pre-restore snapshots, orphan removal, and Zip-Slip protection.
 
-- [ ] Implement `ZipBackupEngine` (`PrecheckBackupAsync`, `CreateBackupAsync`, `ListSnapshotsAsync`, `RestoreSnapshotAsync`, `DeleteSnapshotAsync`, `UpdateSnapshotNoteAsync`).
-- [ ] Ensure `CompressionLevel.Fastest` default, DOS timestamp clamping, `.tmp` cleanup on cancellation/failure, and Zip-Slip path validation.
-- [ ] Add comprehensive filesystem integration tests covering atomic backup, duplicate detection, clean-replace orphan removal, automatic pre-restore creation, and multi-path restore.
+- [x] Implement `ZipBackupEngine` (`PrecheckBackupAsync`, `CreateBackupAsync`, `ListSnapshotsAsync`, `RestoreSnapshotAsync`, `DeleteSnapshotAsync`, `UpdateSnapshotNoteAsync`).
+- [x] Ensure `CompressionLevel.Fastest` default, DOS timestamp clamping, `.tmp` cleanup on cancellation/failure, and Zip-Slip path validation.
+- [x] Add comprehensive filesystem integration tests covering atomic backup, duplicate detection, clean-replace orphan removal, automatic pre-restore creation, and multi-path restore.
 
 ## Milestone 5: Avalonia Design System & Master-Detail Shell
 **Goal:** Build the ultra-minimalist matte-dark Avalonia UI shell, design tokens, tactile transitions, and searchable left game rail.

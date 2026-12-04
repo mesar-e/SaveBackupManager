@@ -51,6 +51,13 @@ public interface IBackupEngine
         IProgress<TransferProgress>? progress = null,
         CancellationToken ct = default);
 
+    Task<RestoreResult> RestoreToSandboxAsync(
+        GameEntry game,
+        SnapshotInfo snapshot,
+        string sandboxRootPath,
+        IProgress<TransferProgress>? progress = null,
+        CancellationToken ct = default);
+
     Task DeleteSnapshotAsync(SnapshotInfo snapshot, CancellationToken ct = default);
 
     Task<SnapshotInfo> UpdateSnapshotNoteAsync(

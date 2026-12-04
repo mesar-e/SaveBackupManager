@@ -33,12 +33,12 @@ Each milestone is scoped to 2–5 cohesive files with clear verification criteri
 - [x] Ensure `CompressionLevel.Fastest` default, DOS timestamp clamping, `.tmp` cleanup on cancellation/failure, and Zip-Slip path validation.
 - [x] Add comprehensive filesystem integration tests covering atomic backup, duplicate detection, clean-replace orphan removal, automatic pre-restore creation, and multi-path restore.
 
-## Milestone 5: Avalonia Design System & Master-Detail Shell
-**Goal:** Build the ultra-minimalist matte-dark Avalonia UI shell, design tokens, tactile transitions, and searchable left game rail.
+## Milestone 5: Avalonia Design System, Dual-Layout Shell & Startup Discovery
+**Goal:** Build the ultra-minimalist matte-dark Avalonia UI shell, design tokens, tactile transitions, persisted dual-layout (`MasterDetail` + `CardGrid`) switching, and startup game discovery.
 
-- [ ] Create `Styles/Tokens.axaml`, `Styles/Controls.axaml`, and `Styles/Motion.axaml` (matte dark palette, single bold accent, Inter typography, `scale(0.97)` press transitions).
-- [ ] Wire dependency injection and startup initialization in `App.axaml.cs`.
-- [ ] Build `MainWindow.axaml` + `MainWindowViewModel` (Master-Detail layout, instant search filter, game list rail, helpful empty states, subtle `+` and Settings icons).
+- [x] Add `UiLayoutMode` (`MasterDetail` / `CardGrid`) to `AppSettings` and create `Styles/Tokens.axaml`, `Styles/Controls.axaml`, and `Styles/Motion.axaml` (matte dark palette, single bold accent, Inter typography, `scale(0.97)` press transitions).
+- [x] Wire dependency injection and startup initialization in `App.axaml.cs`.
+- [x] Build `MainWindow.axaml`, `GameDetailView.axaml`, `GameListItemViewModel`, and `MainWindowViewModel` (switchable Master-Detail rail & Card Grid overview/drill-in, instant search filter, helpful empty states, subtle `+`, Rescan, Layout Toggle, and Settings icons).
 
 ## Milestone 6: Backup, Profile, Restore & Safety Prompt Flows
 **Goal:** Connect the right-hand detail pane to live backup, profile switching, snapshot management, and safety confirmation dialogs.

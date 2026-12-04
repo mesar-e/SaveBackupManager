@@ -21,6 +21,13 @@ public sealed record GameLibraryFile
     public List<GameEntry> Games { get; init; } = [];
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum UiLayoutMode
+{
+    MasterDetail,
+    CardGrid
+}
+
 public sealed record AppSettings
 {
     public const string DefaultManifestUrl =
@@ -40,6 +47,9 @@ public sealed record AppSettings
     public string ManifestUrl { get; init; } = DefaultManifestUrl;
 
     public DateTimeOffset? LastManifestUpdatedUtc { get; init; }
+
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public UiLayoutMode LayoutMode { get; init; } = UiLayoutMode.MasterDetail;
 }
 
 public sealed record ManifestEntry

@@ -1,18 +1,298 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SaveBackupManager.UI.ViewModels"
+        xmlns:views="using:SaveBackupManager.UI.Views"
         x:Class="SaveBackupManager.UI.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
         Title="SaveBackupManager"
         Width="1120"
         Height="700"
         MinWidth="960"
         MinHeight="620"
-        Background="#0E0F12">
+        Background="{DynamicResource BgCanvas}">
   <Grid>
-    <TextBlock Text="SaveBackupManager"
-               Foreground="#F3F4F6"
-               FontSize="24"
-               FontWeight="SemiBold"
-               HorizontalAlignment="Center"
-               VerticalAlignment="Center" />
+    <!-- Mode 1: Master-Detail Split -->
+    <Grid ColumnDefinitions="280,*"
+          IsVisible="{Binding IsMasterDetailMode}">
+      <!-- Left Rail -->
+      <Border Grid.Column="0"
+              Background="{DynamicResource BgSurface}"
+              BorderBrush="{DynamicResource BorderSubtle}"
+              BorderThickness="0,0,1,0">
+        <Grid RowDefinitions="Auto,Auto,*">
+          <!-- Rail Header -->
+          <Grid Grid.Row="0"
+                ColumnDefinitions="*,Auto"
+                Margin="16,16,12,12">
+            <TextBlock Grid.Column="0"
+                       Text="SaveBackup"
+                       FontSize="{DynamicResource FontSizeSection}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextPrimary}"
+                       VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="2">
+              <Button Classes="icon"
+                      ToolTip.Tip="Add Game"
+                      Command="{Binding AddGameCommand}">
+                <PathIcon Data="{DynamicResource IconPlus}" />
+              </Button>
+              <Button Classes="icon"
+                      ToolTip.Tip="Rescan Games"
+                      IsEnabled="{Binding !IsRescanning}"
+                      Command="{Binding RescanCommand}">
+                <PathIcon Data="{DynamicResource IconRefresh}" />
+              </Button>
+              <Button Classes="icon"
+                      ToolTip.Tip="{Binding LayoutToggleTooltip}"
+                      Command="{Binding ToggleLayoutModeCommand}">
+                <PathIcon Data="{DynamicResource IconLayoutCardGrid}" />
+              </Button>
+              <Button Classes="icon"
+                      ToolTip.Tip="Settings"
+                      Command="{Binding OpenSettingsCommand}">
+                <PathIcon Data="{DynamicResource IconSettings}" />
+              </Button>
+            </StackPanel>
+          </Grid>
+
+          <!-- Search Input -->
+          <TextBox Grid.Row="1"
+                   Classes="search"
+                   Margin="16,0,16,12"
+                   Watermark="Search games..."
+                   Text="{Binding SearchQuery, Mode=TwoWay}" />
+
+          <!-- Game List & Empty States -->
+          <Grid Grid.Row="2">
+            <ListBox Classes="game-rail"
+                     ItemsSource="{Binding FilteredGames}"
+                     SelectedItem="{Binding SelectedGame, Mode=TwoWay}"
+                     SelectionMode="Single">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:GameListItemViewModel">
+                  <StackPanel Spacing="3">
+                    <TextBlock Text="{Binding Name}"
+                               FontSize="{DynamicResource FontSizeBody}"
+                               FontWeight="Medium"
+                               Foreground="{DynamicResource TextPrimary}"
+                               TextTrimming="CharacterEllipsis" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock Text="{Binding ActiveProfile}"
+                                 FontSize="{DynamicResource FontSizeCaption}"
+                                 Foreground="{DynamicResource TextMuted}" />
+                      <TextBlock Text="·"
+                                 FontSize="{DynamicResource FontSizeCaption}"
+                                 Foreground="{DynamicResource TextMuted}" />
+                      <TextBlock Text="{Binding SnapshotCountText}"
+                                 FontSize="{DynamicResource FontSizeCaption}"
+                                 Foreground="{DynamicResource TextMuted}" />
+                    </StackPanel>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <StackPanel VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        Margin="24"
+                        Spacing="8"
+                        IsVisible="{Binding IsLibraryEmpty}">
+              <TextBlock Text="No games detected"
+                         FontSize="13"
+                         FontWeight="Medium"
+                         Foreground="{DynamicResource TextSecondary}"
+                         HorizontalAlignment="Center" />
+              <TextBlock Text="Use + above to add a game manually."
+                         FontSize="12"
+                         Foreground="{DynamicResource TextMuted}"
+                         TextWrapping="Wrap"
+                         TextAlignment="Center"
+                         HorizontalAlignment="Center" />
+            </StackPanel>
+
+            <StackPanel VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        Margin="24"
+                        Spacing="6"
+                        IsVisible="{Binding IsSearchEmpty}">
+              <TextBlock Text="No matching games"
+                         FontSize="13"
+                         FontWeight="Medium"
+                         Foreground="{DynamicResource TextSecondary}"
+                         HorizontalAlignment="Center" />
+              <TextBlock Text="Try another search term."
+                         FontSize="12"
+                         Foreground="{DynamicResource TextMuted}"
+                         HorizontalAlignment="Center" />
+            </StackPanel>
+          </Grid>
+        </Grid>
+      </Border>
+
+      <!-- Right Detail Pane -->
+      <views:GameDetailView Grid.Column="1" />
+    </Grid>
+
+    <!-- Mode 2: Card Grid Overview -->
+    <Grid RowDefinitions="Auto,*"
+          IsVisible="{Binding IsCardGridOverviewVisible}">
+      <!-- Top Bar -->
+      <Grid Grid.Row="0"
+            ColumnDefinitions="*,Auto"
+            Margin="36,24,36,16">
+        <TextBlock Grid.Column="0"
+                   Text="Games"
+                   FontSize="{DynamicResource FontSizeTitle}"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextPrimary}"
+                   VerticalAlignment="Center" />
+
+        <StackPanel Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Center">
+          <TextBox Classes="search"
+                   Width="260"
+                   Watermark="Search games..."
+                   Text="{Binding SearchQuery, Mode=TwoWay}" />
+          <Button Classes="icon"
+                  ToolTip.Tip="Add Game"
+                  Command="{Binding AddGameCommand}">
+            <PathIcon Data="{DynamicResource IconPlus}" />
+          </Button>
+          <Button Classes="icon"
+                  ToolTip.Tip="Rescan Games"
+                  IsEnabled="{Binding !IsRescanning}"
+                  Command="{Binding RescanCommand}">
+            <PathIcon Data="{DynamicResource IconRefresh}" />
+          </Button>
+          <Button Classes="icon"
+                  ToolTip.Tip="{Binding LayoutToggleTooltip}"
+                  Command="{Binding ToggleLayoutModeCommand}">
+            <PathIcon Data="{DynamicResource IconLayoutMasterDetail}" />
+          </Button>
+          <Button Classes="icon"
+                  ToolTip.Tip="Settings"
+                  Command="{Binding OpenSettingsCommand}">
+            <PathIcon Data="{DynamicResource IconSettings}" />
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <!-- Scrollable Card Grid -->
+      <Grid Grid.Row="1">
+        <ScrollViewer Padding="36,8,20,32"
+                      HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl ItemsSource="{Binding FilteredGames}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:GameListItemViewModel">
+                <Button Classes="game-card"
+                        Width="310"
+                        Margin="0,0,16,16"
+                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenGameCardCommand}"
+                        CommandParameter="{Binding}">
+                  <StackPanel Spacing="12">
+                    <!-- Title + Active Profile Pill -->
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0"
+                                 Margin="0,0,10,0"
+                                 Text="{Binding Name}"
+                                 FontSize="{DynamicResource FontSizeSection}"
+                                 FontWeight="SemiBold"
+                                 Foreground="{DynamicResource TextPrimary}"
+                                 TextTrimming="CharacterEllipsis"
+                                 VerticalAlignment="Center" />
+                      <Border Grid.Column="1" Classes="profile-pill">
+                        <TextBlock Text="{Binding ActiveProfile}"
+                                   FontSize="11"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource AccentPrimary}" />
+                      </Border>
+                    </Grid>
+
+                    <!-- Primary Save Path -->
+                    <TextBlock Text="{Binding PrimarySavePath}"
+                               FontSize="{DynamicResource FontSizeCaption}"
+                               Foreground="{DynamicResource TextMuted}"
+                               TextTrimming="CharacterEllipsis" />
+
+                    <!-- Footer: Metadata + Quick Backup -->
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Grid.Column="0"
+                                  Orientation="Horizontal"
+                                  Spacing="6"
+                                  VerticalAlignment="Center">
+                        <TextBlock Text="{Binding LastBackupText}"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource TextSecondary}" />
+                        <TextBlock Text="·"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource TextMuted}" />
+                        <TextBlock Text="{Binding SnapshotCountText}"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource TextSecondary}" />
+                      </StackPanel>
+
+                      <Button Grid.Column="1"
+                              Classes="secondary"
+                              Content="Back Up"
+                              Padding="12,6"
+                              FontSize="12"
+                              Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).QuickBackupCommand}"
+                              CommandParameter="{Binding}" />
+                    </Grid>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <!-- CardGrid Empty States -->
+        <StackPanel VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    Spacing="12"
+                    IsVisible="{Binding IsLibraryEmpty}">
+          <TextBlock Text="No games detected yet"
+                     FontSize="{DynamicResource FontSizeSection}"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextPrimary}"
+                     HorizontalAlignment="Center" />
+          <TextBlock Text="Add a custom game folder or rescan after installing a supported title."
+                     FontSize="13"
+                     Foreground="{DynamicResource TextSecondary}"
+                     HorizontalAlignment="Center" />
+          <Button Classes="primary"
+                  Content="+ Add Game"
+                  HorizontalAlignment="Center"
+                  Command="{Binding AddGameCommand}" />
+        </StackPanel>
+
+        <StackPanel VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    Spacing="6"
+                    IsVisible="{Binding IsSearchEmpty}">
+          <TextBlock Text="No matching games"
+                     FontSize="{DynamicResource FontSizeSection}"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextPrimary}"
+                     HorizontalAlignment="Center" />
+          <TextBlock Text="Try adjusting your search query."
+                     FontSize="13"
+                     Foreground="{DynamicResource TextSecondary}"
+                     HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+    </Grid>
+
+    <!-- Mode 3: Card Grid Drill-In -->
+    <views:GameDetailView IsVisible="{Binding IsCardGridDetailVisible}" />
   </Grid>
 </Window>

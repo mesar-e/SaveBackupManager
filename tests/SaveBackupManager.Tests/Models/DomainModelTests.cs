@@ -38,6 +38,19 @@ public sealed class DomainModelTests
         Assert.True(settings.CheckRunningProcesses);
         Assert.Equal(AppSettings.DefaultManifestUrl, settings.ManifestUrl);
         Assert.Null(settings.LastManifestUpdatedUtc);
+        Assert.Equal(UiLayoutMode.MasterDetail, settings.LayoutMode);
+    }
+
+    [Fact]
+    public void AppSettings_RoundTripsLayoutModeCardGrid()
+    {
+        var original = new AppSettings { LayoutMode = UiLayoutMode.CardGrid };
+        var json = JsonSerializer.Serialize(original, JsonOptions);
+        var restored = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
+
+        Assert.NotNull(restored);
+        Assert.Contains("\"CardGrid\"", json);
+        Assert.Equal(UiLayoutMode.CardGrid, restored.LayoutMode);
     }
 
     [Fact]

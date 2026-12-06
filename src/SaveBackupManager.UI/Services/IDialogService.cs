@@ -2,6 +2,15 @@ using SaveBackupManager.Core.Models;
 
 namespace SaveBackupManager.UI.Services;
 
+public enum GameEditorOutcome
+{
+    Cancelled,
+    Saved,
+    Removed
+}
+
+public sealed record GameEditorResult(GameEditorOutcome Outcome, GameEntry? Game);
+
 public interface IDialogService
 {
     Task<bool> ShowConfirmAsync(
@@ -12,4 +21,12 @@ public interface IDialogService
         bool isDestructive = false);
 
     Task ShowLockWarningAsync(string operationName, LockCheckResult lockResult);
+
+    Task<GameEditorResult> ShowGameEditorAsync(
+        GameEntry? existingGame,
+        IReadOnlyCollection<string> existingGameIds);
+
+    Task<AppSettings?> ShowSettingsAsync(
+        AppSettings currentSettings,
+        Func<AppSettings, Task<ManifestUpdateResult>> updateManifestAsync);
 }

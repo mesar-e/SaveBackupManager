@@ -50,6 +50,6 @@ Each milestone is scoped to 2–5 cohesive files with clear verification criteri
 ## Milestone 7: Manual Game/Path Editor, Settings & Single-File Publish
 **Goal:** Give users full manual control over games/paths/processes, configurable `BackupRoot` + on-demand manifest updates, and a verified single-file Windows release build.
 
-- [ ] Build `GameEditorDialog.axaml` + `GameEditorDialogViewModel` (add custom game, edit/add/remove multiple save paths with native folder picker, optional `.exe` process name, automatically flagging `IsUserCustomized = true`).
-- [ ] Build `SettingsDialog.axaml` + `SettingsViewModel` (`BackupRoot` folder picker, compression level, process-check toggle, on-demand "Update Manifest" button with graceful offline handling).
-- [ ] Verify Windows `win-x64` single-file publish (`dotnet publish`) and confirm the standalone `.exe` launches cleanly with embedded `manifest.json`.
+- [x] Build `GameEditorDialog.axaml` + `GameEditorDialogViewModel` (add custom game, edit/add/remove multiple save paths with native folder picker, optional `.exe` process name, automatically flagging `IsUserCustomized = true`).
+- [x] Build `SettingsDialog.axaml` + `SettingsViewModel` (`BackupRoot` folder picker, compression level, process-check toggle, on-demand "Update Manifest" button with graceful offline handling).
+- [x] Verify Windows `win-x64` single-file publish (`dotnet publish`) and confirm the standalone `.exe` launches cleanly with embedded `manifest.json`.

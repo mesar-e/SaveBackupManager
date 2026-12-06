@@ -1,0 +1,134 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SaveBackupManager.UI.ViewModels"
+        x:Class="SaveBackupManager.UI.Views.Dialogs.SettingsDialog"
+        x:DataType="vm:SettingsViewModel"
+        Title="Settings"
+        Width="520"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgSurface}">
+  <Border Padding="24"
+          BorderBrush="{DynamicResource BorderSubtle}"
+          BorderThickness="1">
+    <StackPanel Spacing="18">
+      <TextBlock Text="Settings"
+                 FontSize="16"
+                 FontWeight="SemiBold"
+                 Foreground="{DynamicResource TextPrimary}" />
+
+      <!-- Backup Root Folder -->
+      <StackPanel Spacing="6">
+        <TextBlock Text="Backup Root Folder"
+                   FontSize="12"
+                   FontWeight="Medium"
+                   Foreground="{DynamicResource TextSecondary}" />
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBox Grid.Column="0"
+                   Classes="search"
+                   Margin="0,0,8,0"
+                   Text="{Binding BackupRootPath, Mode=TwoWay}" />
+          <Button Grid.Column="1"
+                  Classes="secondary"
+                  Content="Browse"
+                  Command="{Binding BrowseBackupRootCommand}" />
+        </Grid>
+        <TextBlock Text="Applies to future backups; existing ZIPs are not moved."
+                   FontSize="11"
+                   Foreground="{DynamicResource TextMuted}" />
+      </StackPanel>
+
+      <!-- Compression & Layout -->
+      <Grid ColumnDefinitions="*,*">
+        <StackPanel Grid.Column="0" Spacing="6" Margin="0,0,8,0">
+          <TextBlock Text="Compression Level"
+                     FontSize="12"
+                     FontWeight="Medium"
+                     Foreground="{DynamicResource TextSecondary}" />
+          <ComboBox ItemsSource="{Binding CompressionLevels}"
+                    SelectedItem="{Binding CompressionLevel, Mode=TwoWay}"
+                    HorizontalAlignment="Stretch" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Spacing="6" Margin="8,0,0,0">
+          <TextBlock Text="Layout Mode"
+                     FontSize="12"
+                     FontWeight="Medium"
+                     Foreground="{DynamicResource TextSecondary}" />
+          <ComboBox ItemsSource="{Binding LayoutModes}"
+                    SelectedItem="{Binding LayoutMode, Mode=TwoWay}"
+                    HorizontalAlignment="Stretch" />
+        </StackPanel>
+      </Grid>
+
+      <!-- Running-Game Protection -->
+      <CheckBox IsChecked="{Binding CheckRunningProcesses, Mode=TwoWay}"
+                Content="Check running game processes before backup or restore"
+                FontSize="13"
+                Foreground="{DynamicResource TextPrimary}" />
+
+      <!-- Game Manifest -->
+      <Border Background="{DynamicResource BgElevated}"
+              BorderBrush="{DynamicResource BorderSubtle}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource RadiusMd}"
+              Padding="14,12">
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+              <TextBlock Text="Game Manifest"
+                         FontSize="13"
+                         FontWeight="Medium"
+                         Foreground="{DynamicResource TextPrimary}" />
+              <TextBlock Text="{Binding LastManifestUpdatedText}"
+                         FontSize="12"
+                         Foreground="{DynamicResource TextMuted}" />
+            </StackPanel>
+
+            <Button Grid.Column="1"
+                    Classes="secondary"
+                    Content="Update Manifest"
+                    IsEnabled="{Binding !IsUpdatingManifest}"
+                    Command="{Binding UpdateManifestCommand}" />
+          </Grid>
+
+          <Panel IsVisible="{Binding HasManifestStatus}">
+            <TextBlock Text="{Binding ManifestStatusMessage}"
+                       FontSize="12"
+                       Foreground="{DynamicResource SemanticSuccess}"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding !IsManifestStatusError}" />
+            <TextBlock Text="{Binding ManifestStatusMessage}"
+                       FontSize="12"
+                       Foreground="{DynamicResource SemanticDanger}"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding IsManifestStatusError}" />
+          </Panel>
+        </StackPanel>
+      </Border>
+
+      <!-- Validation Error -->
+      <TextBlock Text="{Binding ValidationError}"
+                 FontSize="12"
+                 Foreground="{DynamicResource SemanticDanger}"
+                 TextWrapping="Wrap"
+                 IsVisible="{Binding HasValidationError}" />
+
+      <!-- Footer -->
+      <StackPanel Orientation="Horizontal"
+                  HorizontalAlignment="Right"
+                  Spacing="10"
+                  Margin="0,4,0,0">
+        <Button Classes="ghost"
+                Content="Cancel"
+                IsCancel="True"
+                Command="{Binding CancelCommand}" />
+        <Button Classes="primary"
+                Content="Save"
+                IsDefault="True"
+                Command="{Binding SaveCommand}" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

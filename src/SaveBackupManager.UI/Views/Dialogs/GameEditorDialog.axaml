@@ -1,0 +1,134 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SaveBackupManager.UI.ViewModels"
+        x:Class="SaveBackupManager.UI.Views.Dialogs.GameEditorDialog"
+        x:DataType="vm:GameEditorDialogViewModel"
+        Title="{Binding DialogTitle}"
+        Width="540"
+        MaxHeight="640"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgSurface}">
+  <Border Padding="24"
+          BorderBrush="{DynamicResource BorderSubtle}"
+          BorderThickness="1">
+    <StackPanel Spacing="18">
+      <!-- Title -->
+      <TextBlock Text="{Binding DialogTitle}"
+                 FontSize="16"
+                 FontWeight="SemiBold"
+                 Foreground="{DynamicResource TextPrimary}" />
+
+      <!-- Game Name -->
+      <StackPanel Spacing="6">
+        <TextBlock Text="Game Name"
+                   FontSize="12"
+                   FontWeight="Medium"
+                   Foreground="{DynamicResource TextSecondary}" />
+        <TextBox Classes="search"
+                 Watermark="e.g. Cyberpunk 2077"
+                 Text="{Binding Name, Mode=TwoWay}" />
+      </StackPanel>
+
+      <!-- Save Folders -->
+      <StackPanel Spacing="8">
+        <TextBlock Text="Save Folders"
+                   FontSize="12"
+                   FontWeight="Medium"
+                   Foreground="{DynamicResource TextSecondary}" />
+
+        <ScrollViewer MaxHeight="200"
+                      HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl ItemsSource="{Binding SavePathRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:EditablePathRowViewModel">
+                <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,8">
+                  <TextBox Grid.Column="0"
+                           Classes="search"
+                           Margin="0,0,8,0"
+                           Watermark="Save folder path..."
+                           Text="{Binding Path, Mode=TwoWay}" />
+
+                  <Button Grid.Column="1"
+                          Classes="secondary"
+                          Content="Browse"
+                          Margin="0,0,4,0"
+                          Command="{Binding $parent[Window].((vm:GameEditorDialogViewModel)DataContext).BrowsePathCommand}"
+                          CommandParameter="{Binding}" />
+
+                  <Button Grid.Column="2"
+                          Classes="icon"
+                          ToolTip.Tip="Remove path"
+                          Command="{Binding $parent[Window].((vm:GameEditorDialogViewModel)DataContext).RemovePathRowCommand}"
+                          CommandParameter="{Binding}">
+                    <PathIcon Data="{DynamicResource IconClose}"
+                              Width="12"
+                              Height="12" />
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <Button Classes="ghost"
+                HorizontalAlignment="Left"
+                Command="{Binding AddPathRowCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <PathIcon Data="{DynamicResource IconPlus}"
+                      Width="12"
+                      Height="12"
+                      Foreground="{DynamicResource TextSecondary}" />
+            <TextBlock Text="Add Save Folder"
+                       FontSize="12"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+
+      <!-- Process Names -->
+      <StackPanel Spacing="6">
+        <TextBlock Text="Process Names (Optional)"
+                   FontSize="12"
+                   FontWeight="Medium"
+                   Foreground="{DynamicResource TextSecondary}" />
+        <TextBox Classes="search"
+                 Watermark="e.g. Cyberpunk2077 (comma-separated, optional)"
+                 Text="{Binding ProcessNamesText, Mode=TwoWay}" />
+      </StackPanel>
+
+      <!-- Validation Error -->
+      <TextBlock Text="{Binding ValidationError}"
+                 FontSize="12"
+                 Foreground="{DynamicResource SemanticDanger}"
+                 TextWrapping="Wrap"
+                 IsVisible="{Binding HasValidationError}" />
+
+      <!-- Footer -->
+      <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+        <Button Grid.Column="0"
+                Classes="ghost"
+                Content="Remove Game"
+                HorizontalAlignment="Left"
+                Foreground="{DynamicResource SemanticDanger}"
+                IsVisible="{Binding IsEditMode}"
+                Command="{Binding RemoveGameCommand}" />
+
+        <StackPanel Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="10"
+                    HorizontalAlignment="Right">
+          <Button Classes="ghost"
+                  Content="Cancel"
+                  IsCancel="True"
+                  Command="{Binding CancelCommand}" />
+          <Button Classes="primary"
+                  Content="{Binding SaveButtonLabel}"
+                  IsDefault="True"
+                  Command="{Binding SaveCommand}" />
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+  </Border>
+</Window>

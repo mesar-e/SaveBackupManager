@@ -39,7 +39,8 @@ public partial class App : Application
                 pathResolver,
                 lockChecker,
                 dialogService,
-                folderLauncher);
+                folderLauncher,
+                manifestRepository);
 
             var mainWindow = new MainWindow
             {

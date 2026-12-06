@@ -75,7 +75,8 @@ public sealed class GameDetailFlowTests
             resolver,
             lockChecker,
             dialogs,
-            folders);
+            folders,
+            manifestRepo);
 
         await mainVm.InitializeAsync();
         if (mainVm.SelectedGame is not null)
@@ -213,6 +214,16 @@ public sealed class GameDetailFlowTests
             LockWarnings.Add((operationName, lockResult));
             return Task.CompletedTask;
         }
+
+        public Task<GameEditorResult> ShowGameEditorAsync(
+            GameEntry? existingGame,
+            IReadOnlyCollection<string> existingGameIds) =>
+            Task.FromResult(new GameEditorResult(GameEditorOutcome.Cancelled, null));
+
+        public Task<AppSettings?> ShowSettingsAsync(
+            AppSettings currentSettings,
+            Func<AppSettings, Task<ManifestUpdateResult>> updateManifestAsync) =>
+            Task.FromResult<AppSettings?>(null);
     }
 
     private sealed class FakeFolderLauncher : IFolderLauncher

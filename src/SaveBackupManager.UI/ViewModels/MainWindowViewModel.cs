@@ -14,6 +14,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IGameDiscoveryService _discoveryService;
     private readonly IBackupEngine _backupEngine;
     private readonly IPathResolver _pathResolver;
+    private readonly IDialogService _dialogService;
+    private readonly IManifestRepository _manifestRepository;
 
     private readonly List<GameListItemViewModel> _allGames = [];
 
@@ -25,15 +27,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IPathResolver pathResolver,
         IProcessLockChecker processLockChecker,
         IDialogService dialogService,
-        IFolderLauncher folderLauncher)
+        IFolderLauncher folderLauncher,
+        IManifestRepository manifestRepository)
     {
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _gameLibraryStore = gameLibraryStore ?? throw new ArgumentNullException(nameof(gameLibraryStore));
         _discoveryService = discoveryService ?? throw new ArgumentNullException(nameof(discoveryService));
         _backupEngine = backupEngine ?? throw new ArgumentNullException(nameof(backupEngine));
         _pathResolver = pathResolver ?? throw new ArgumentNullException(nameof(pathResolver));
+        _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
+        _manifestRepository = manifestRepository ?? throw new ArgumentNullException(nameof(manifestRepository));
         ArgumentNullException.ThrowIfNull(processLockChecker);
-        ArgumentNullException.ThrowIfNull(dialogService);
         ArgumentNullException.ThrowIfNull(folderLauncher);
 
         Detail = new GameDetailViewModel(
@@ -46,8 +50,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             saveGameAsync: SaveGameEntryAsync,
             onSnapshotsChanged: OnSnapshotsChanged,
             onBackRequested: BackToAllGames,
-            onAddGameRequested: AddGame,
-            onEditGameRequested: game => EditGameRequested?.Invoke(this, game));
+            onAddGameRequested: () => _ = AddGameAsync(),
+            onEditGameRequested: game => _ = EditGameAsync(game));
     }
 
     public GameDetailViewModel Detail { get; }
@@ -90,10 +94,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool IsSearchEmpty => !IsLoading && _allGames.Count > 0 && FilteredGames.Count == 0;
     public bool HasSelectedGame => SelectedGame is not null;
     public string LayoutToggleTooltip => IsMasterDetailMode ? "Switch to Card Grid" : "Switch to Sidebar View";
-
-    public event EventHandler? AddGameRequested;
-    public event EventHandler<GameEntry>? EditGameRequested;
-    public event EventHandler? SettingsRequested;
 
     partial void OnSearchQueryChanged(string value)
     {
@@ -232,15 +232,135 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void AddGame()
+    private async Task AddGameAsync()
     {
-        AddGameRequested?.Invoke(this, EventArgs.Empty);
+        var result = await _dialogService.ShowGameEditorAsync(
+            existingGame: null,
+            existingGameIds: _allGames.Select(g => g.Id).ToList());
+
+        if (result.Outcome != GameEditorOutcome.Saved || result.Game is null)
+        {
+            return;
+        }
+
+        var item = new GameListItemViewModel(result.Game);
+        _allGames.Add(item);
+        SortAllGames();
+        await _gameLibraryStore.SaveAsync(_allGames.Select(g => g.Game).ToList());
+
+        ApplyFilter(result.Game.Id);
+        await Detail.LoadGameAsync(result.Game);
+        _ = HydrateSnapshotSummariesAsync([item], CurrentSettings);
+    }
+
+    public async Task EditGameAsync(GameEntry game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+
+        var result = await _dialogService.ShowGameEditorAsync(
+            existingGame: game,
+            existingGameIds: _allGames.Select(g => g.Id).ToList());
+
+        if (result.Outcome == GameEditorOutcome.Saved && result.Game is not null)
+        {
+            var existingItem = _allGames.FirstOrDefault(
+                g => string.Equals(g.Id, result.Game.Id, StringComparison.OrdinalIgnoreCase));
+
+            if (existingItem is not null)
+            {
+                existingItem.UpdateGame(result.Game);
+            }
+            else
+            {
+                existingItem = new GameListItemViewModel(result.Game);
+                _allGames.Add(existingItem);
+            }
+
+            SortAllGames();
+            await _gameLibraryStore.SaveAsync(_allGames.Select(g => g.Game).ToList());
+
+            ApplyFilter(result.Game.Id);
+            await Detail.LoadGameAsync(result.Game);
+            _ = HydrateSnapshotSummariesAsync([existingItem], CurrentSettings);
+        }
+        else if (result.Outcome == GameEditorOutcome.Removed)
+        {
+            var targetId = result.Game?.Id ?? game.Id;
+            _allGames.RemoveAll(g => string.Equals(g.Id, targetId, StringComparison.OrdinalIgnoreCase));
+
+            if (SelectedGame is not null &&
+                string.Equals(SelectedGame.Id, targetId, StringComparison.OrdinalIgnoreCase))
+            {
+                SelectedGame = null;
+            }
+
+            await _gameLibraryStore.SaveAsync(_allGames.Select(g => g.Game).ToList());
+            IsCardGridDetailOpen = false;
+            ApplyFilter(preferredId: null);
+        }
     }
 
     [RelayCommand]
-    private void OpenSettings()
+    private async Task OpenSettingsAsync()
     {
-        SettingsRequested?.Invoke(this, EventArgs.Empty);
+        var updatedSettings = await _dialogService.ShowSettingsAsync(
+            CurrentSettings,
+            UpdateManifestAndRescanAsync);
+
+        if (updatedSettings is null)
+        {
+            return;
+        }
+
+        if (CurrentSettings.LastManifestUpdatedUtc is not null &&
+            (updatedSettings.LastManifestUpdatedUtc is null ||
+             CurrentSettings.LastManifestUpdatedUtc > updatedSettings.LastManifestUpdatedUtc))
+        {
+            updatedSettings = updatedSettings with
+            {
+                LastManifestUpdatedUtc = CurrentSettings.LastManifestUpdatedUtc
+            };
+        }
+
+        var backupRootChanged = !string.Equals(
+            CurrentSettings.BackupRootPath,
+            updatedSettings.BackupRootPath,
+            StringComparison.OrdinalIgnoreCase);
+
+        var layoutChanged = CurrentSettings.LayoutMode != updatedSettings.LayoutMode;
+
+        CurrentSettings = updatedSettings;
+        LayoutMode = updatedSettings.LayoutMode;
+
+        if (layoutChanged)
+        {
+            IsCardGridDetailOpen = false;
+            if (IsMasterDetailMode)
+            {
+                SelectedGame ??= FilteredGames.FirstOrDefault();
+            }
+        }
+
+        SyncDetailFlags();
+        await _settingsStore.SaveAsync(CurrentSettings);
+
+        if (backupRootChanged)
+        {
+            _ = HydrateSnapshotSummariesAsync([.. _allGames], CurrentSettings);
+            await Detail.LoadGameAsync(SelectedGame?.Game);
+        }
+    }
+
+    private async Task<ManifestUpdateResult> UpdateManifestAndRescanAsync(AppSettings draftSettings)
+    {
+        var result = await _manifestRepository.UpdateFromRemoteAsync(draftSettings, _settingsStore);
+        if (result.Succeeded)
+        {
+            CurrentSettings = CurrentSettings with { LastManifestUpdatedUtc = result.UpdatedAtUtc };
+            await RescanAsync();
+        }
+
+        return result;
     }
 
     private async Task SaveGameEntryAsync(GameEntry updated)
@@ -255,6 +375,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         else
         {
             _allGames.Add(new GameListItemViewModel(updated));
+            SortAllGames();
             ApplyFilter(updated.Id);
         }
 
@@ -274,6 +395,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Detail.IsLibraryEmpty = IsLibraryEmpty;
     }
 
+    private void SortAllGames()
+    {
+        _allGames.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+    }
+
     private void ReplaceGames(IReadOnlyList<GameEntry> games, string? preserveSelectedId)
     {
         _allGames.Clear();
@@ -286,6 +412,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _allGames.Add(new GameListItemViewModel(displayGame));
         }
 
+        SortAllGames();
         ApplyFilter(preserveSelectedId);
     }
 

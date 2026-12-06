@@ -5,6 +5,7 @@
         x:Class="SaveBackupManager.UI.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="SaveBackupManager"
+        Icon="avares://SaveBackupManager.UI/Assets/app.ico"
         Width="1120"
         Height="700"
         MinWidth="960"

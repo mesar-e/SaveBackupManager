@@ -98,6 +98,31 @@
                  Text="{Binding ProcessNamesText, Mode=TwoWay}" />
       </StackPanel>
 
+      <!-- Cover Image -->
+      <StackPanel Spacing="6">
+        <TextBlock Text="Cover Image (Optional)"
+                   FontSize="12"
+                   FontWeight="Medium"
+                   Foreground="{DynamicResource TextSecondary}" />
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <TextBox Grid.Column="0"
+                   Classes="search"
+                   Margin="0,0,8,0"
+                   Watermark="Optional custom cover image (.jpg, .png, .webp)..."
+                   Text="{Binding CustomCoverPath, Mode=TwoWay}" />
+          <Button Grid.Column="1"
+                  Classes="secondary"
+                  Content="Browse"
+                  Margin="0,0,4,0"
+                  Command="{Binding BrowseCoverCommand}" />
+          <Button Grid.Column="2"
+                  Classes="ghost"
+                  Content="Clear"
+                  IsVisible="{Binding HasCustomCover}"
+                  Command="{Binding ClearCoverCommand}" />
+        </Grid>
+      </StackPanel>
+
       <!-- Validation Error -->
       <TextBlock Text="{Binding ValidationError}"
                  FontSize="12"

@@ -16,6 +16,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IPathResolver _pathResolver;
     private readonly IDialogService _dialogService;
     private readonly IManifestRepository _manifestRepository;
+    private readonly ICoverArtService _coverArtService;
+    private readonly CoverBitmapCache _coverBitmapCache;
+    private readonly IThemeService _themeService;
 
     private readonly List<GameListItemViewModel> _allGames = [];
 
@@ -28,7 +31,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IProcessLockChecker processLockChecker,
         IDialogService dialogService,
         IFolderLauncher folderLauncher,
-        IManifestRepository manifestRepository)
+        IManifestRepository manifestRepository,
+        ICoverArtService coverArtService,
+        CoverBitmapCache coverBitmapCache,
+        IThemeService themeService)
     {
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _gameLibraryStore = gameLibraryStore ?? throw new ArgumentNullException(nameof(gameLibraryStore));
@@ -37,6 +43,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _pathResolver = pathResolver ?? throw new ArgumentNullException(nameof(pathResolver));
         _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
         _manifestRepository = manifestRepository ?? throw new ArgumentNullException(nameof(manifestRepository));
+        _coverArtService = coverArtService ?? throw new ArgumentNullException(nameof(coverArtService));
+        _coverBitmapCache = coverBitmapCache ?? throw new ArgumentNullException(nameof(coverBitmapCache));
+        _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
         ArgumentNullException.ThrowIfNull(processLockChecker);
         ArgumentNullException.ThrowIfNull(folderLauncher);
 
@@ -46,6 +55,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             processLockChecker,
             dialogService,
             folderLauncher,
+            coverArtService,
+            coverBitmapCache,
             getSettings: () => CurrentSettings,
             saveGameAsync: SaveGameEntryAsync,
             onSnapshotsChanged: OnSnapshotsChanged,
@@ -126,6 +137,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         try
         {
             CurrentSettings = await _settingsStore.LoadAsync();
+            _themeService.ApplyTheme(CurrentSettings);
             LayoutMode = CurrentSettings.LayoutMode;
 
             var existingGames = await _gameLibraryStore.LoadAsync();
@@ -143,6 +155,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         _ = HydrateSnapshotSummariesAsync([.. _allGames], CurrentSettings);
+        _ = HydrateCoverArtAsync([.. _allGames]);
     }
 
     [RelayCommand]
@@ -170,6 +183,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             SyncDetailFlags();
 
             _ = HydrateSnapshotSummariesAsync([.. _allGames], CurrentSettings);
+            _ = HydrateCoverArtAsync([.. _allGames]);
         }
         finally
         {
@@ -243,6 +257,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
+        if (!string.IsNullOrWhiteSpace(result.Game.CustomCoverPath))
+        {
+            _coverBitmapCache.Invalidate(result.Game.CustomCoverPath);
+        }
+
         var item = new GameListItemViewModel(result.Game);
         _allGames.Add(item);
         SortAllGames();
@@ -251,6 +270,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ApplyFilter(result.Game.Id);
         await Detail.LoadGameAsync(result.Game);
         _ = HydrateSnapshotSummariesAsync([item], CurrentSettings);
+        _ = HydrateCoverArtAsync([item]);
     }
 
     public async Task EditGameAsync(GameEntry game)
@@ -276,12 +296,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 _allGames.Add(existingItem);
             }
 
+            _coverBitmapCache.Invalidate(game.CustomCoverPath);
+            _coverBitmapCache.Invalidate(result.Game.CustomCoverPath);
+
             SortAllGames();
             await _gameLibraryStore.SaveAsync(_allGames.Select(g => g.Game).ToList());
 
             ApplyFilter(result.Game.Id);
             await Detail.LoadGameAsync(result.Game);
             _ = HydrateSnapshotSummariesAsync([existingItem], CurrentSettings);
+            _ = HydrateCoverArtAsync([existingItem]);
         }
         else if (result.Outcome == GameEditorOutcome.Removed)
         {
@@ -330,6 +354,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var layoutChanged = CurrentSettings.LayoutMode != updatedSettings.LayoutMode;
 
         CurrentSettings = updatedSettings;
+        _themeService.ApplyTheme(CurrentSettings);
         LayoutMode = updatedSettings.LayoutMode;
 
         if (layoutChanged)
@@ -465,6 +490,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
             catch
             {
                 // Ignore per-game summary hydration failures gracefully.
+            }
+        }
+    }
+
+    private async Task HydrateCoverArtAsync(IReadOnlyList<GameListItemViewModel> items)
+    {
+        foreach (var item in items)
+        {
+            try
+            {
+                var path = await _coverArtService.ResolveCoverImagePathAsync(item.Game);
+                var bitmap = await _coverBitmapCache.GetOrLoadAsync(path);
+                item.UpdateCover(bitmap);
+            }
+            catch
+            {
+                // Ignore per-game cover hydration errors gracefully.
             }
         }
     }

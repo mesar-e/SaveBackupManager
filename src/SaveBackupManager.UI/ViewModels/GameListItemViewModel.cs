@@ -1,4 +1,5 @@
 using System.Globalization;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SaveBackupManager.Core.Models;
 
@@ -29,6 +30,12 @@ public sealed partial class GameListItemViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LastBackupText))]
     private DateTimeOffset? _lastBackupUtc;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCover))]
+    private Bitmap? _coverBitmap;
+
+    public bool HasCover => CoverBitmap is not null;
 
     public string SnapshotCountText => SnapshotCount switch
     {
@@ -75,6 +82,11 @@ public sealed partial class GameListItemViewModel : ObservableObject
     {
         SnapshotCount = count;
         LastBackupUtc = lastBackupUtc;
+    }
+
+    public void UpdateCover(Bitmap? bitmap)
+    {
+        CoverBitmap = bitmap;
     }
 
     public void UpdateGame(GameEntry updatedGame)

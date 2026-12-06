@@ -28,8 +28,11 @@ public partial class App : Application
             var contentHasher = new Sha256ContentHasher();
             var lockChecker = new ProcessLockChecker();
             var backupEngine = new ZipBackupEngine(pathResolver, contentHasher, lockChecker);
+            var coverArtService = new CoverArtService();
+            var coverBitmapCache = new CoverBitmapCache();
+            var themeService = new ThemeService();
             var folderLauncher = new OsFolderLauncher();
-            var dialogService = new AvaloniaDialogService(() => desktop.MainWindow);
+            var dialogService = new AvaloniaDialogService(() => desktop.MainWindow, themeService);
 
             var mainVm = new MainWindowViewModel(
                 settingsStore,
@@ -40,7 +43,10 @@ public partial class App : Application
                 lockChecker,
                 dialogService,
                 folderLauncher,
-                manifestRepository);
+                manifestRepository,
+                coverArtService,
+                coverBitmapCache,
+                themeService);
 
             var mainWindow = new MainWindow
             {
@@ -60,6 +66,7 @@ public partial class App : Application
                 settingsStore.Dispose();
                 gameLibraryStore.Dispose();
                 manifestRepository.Dispose();
+                coverArtService.Dispose();
             };
 
             desktop.MainWindow = mainWindow;

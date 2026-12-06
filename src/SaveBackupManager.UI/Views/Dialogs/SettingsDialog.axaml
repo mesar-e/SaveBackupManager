@@ -4,7 +4,7 @@
         x:Class="SaveBackupManager.UI.Views.Dialogs.SettingsDialog"
         x:DataType="vm:SettingsViewModel"
         Title="Settings"
-        Width="520"
+        Width="540"
         SizeToContent="Height"
         CanResize="False"
         WindowStartupLocation="CenterOwner"
@@ -61,6 +61,99 @@
                     HorizontalAlignment="Stretch" />
         </StackPanel>
       </Grid>
+
+      <!-- Theme Customizer -->
+      <Border Background="{DynamicResource BgElevated}"
+              BorderBrush="{DynamicResource BorderSubtle}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource RadiusMd}"
+              Padding="14,12">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <TextBlock Grid.Column="0"
+                       Text="Appearance"
+                       FontSize="13"
+                       FontWeight="Medium"
+                       Foreground="{DynamicResource TextPrimary}"
+                       VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1"
+                      Width="160"
+                      Margin="0,0,8,0"
+                      ItemsSource="{Binding ThemePresets}"
+                      SelectedItem="{Binding ThemePreset, Mode=TwoWay}" />
+            <Button Grid.Column="2"
+                    Classes="ghost"
+                    Content="Reset"
+                    Padding="10,6"
+                    Command="{Binding ResetThemeToPresetCommand}" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,*,*">
+            <!-- Background Swatch -->
+            <StackPanel Grid.Column="0" Spacing="5" Margin="0,0,8,0">
+              <TextBlock Text="Background"
+                         FontSize="11"
+                         Foreground="{DynamicResource TextSecondary}" />
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Grid.Column="0"
+                        Width="20"
+                        Height="20"
+                        CornerRadius="5"
+                        Margin="0,0,6,0"
+                        BorderBrush="{DynamicResource BorderHover}"
+                        BorderThickness="1"
+                        Background="{Binding BackgroundSwatchBrush}" />
+                <TextBox Grid.Column="1"
+                         Classes="search"
+                         FontSize="12"
+                         Text="{Binding BackgroundHex, Mode=TwoWay}" />
+              </Grid>
+            </StackPanel>
+
+            <!-- Foreground Swatch -->
+            <StackPanel Grid.Column="1" Spacing="5" Margin="4,0,4,0">
+              <TextBlock Text="Foreground"
+                         FontSize="11"
+                         Foreground="{DynamicResource TextSecondary}" />
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Grid.Column="0"
+                        Width="20"
+                        Height="20"
+                        CornerRadius="5"
+                        Margin="0,0,6,0"
+                        BorderBrush="{DynamicResource BorderHover}"
+                        BorderThickness="1"
+                        Background="{Binding ForegroundSwatchBrush}" />
+                <TextBox Grid.Column="1"
+                         Classes="search"
+                         FontSize="12"
+                         Text="{Binding ForegroundHex, Mode=TwoWay}" />
+              </Grid>
+            </StackPanel>
+
+            <!-- Accent Swatch -->
+            <StackPanel Grid.Column="2" Spacing="5" Margin="8,0,0,0">
+              <TextBlock Text="Accent"
+                         FontSize="11"
+                         Foreground="{DynamicResource TextSecondary}" />
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Grid.Column="0"
+                        Width="20"
+                        Height="20"
+                        CornerRadius="5"
+                        Margin="0,0,6,0"
+                        BorderBrush="{DynamicResource BorderHover}"
+                        BorderThickness="1"
+                        Background="{Binding AccentSwatchBrush}" />
+                <TextBox Grid.Column="1"
+                         Classes="search"
+                         FontSize="12"
+                         Text="{Binding AccentHex, Mode=TwoWay}" />
+              </Grid>
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
 
       <!-- Running-Game Protection -->
       <CheckBox IsChecked="{Binding CheckRunningProcesses, Mode=TwoWay}"

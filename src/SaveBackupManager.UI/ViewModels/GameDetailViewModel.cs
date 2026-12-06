@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SaveBackupManager.Core.Abstractions;
@@ -15,6 +16,8 @@ public sealed partial class GameDetailViewModel : ObservableObject
     private readonly IProcessLockChecker _processLockChecker;
     private readonly IDialogService _dialogService;
     private readonly IFolderLauncher _folderLauncher;
+    private readonly ICoverArtService _coverArtService;
+    private readonly CoverBitmapCache _coverBitmapCache;
     private readonly Func<AppSettings> _getSettings;
     private readonly Func<GameEntry, Task> _saveGameAsync;
     private readonly Action<string, int, DateTimeOffset?> _onSnapshotsChanged;
@@ -30,6 +33,8 @@ public sealed partial class GameDetailViewModel : ObservableObject
         IProcessLockChecker processLockChecker,
         IDialogService dialogService,
         IFolderLauncher folderLauncher,
+        ICoverArtService coverArtService,
+        CoverBitmapCache coverBitmapCache,
         Func<AppSettings> getSettings,
         Func<GameEntry, Task> saveGameAsync,
         Action<string, int, DateTimeOffset?> onSnapshotsChanged,
@@ -42,6 +47,8 @@ public sealed partial class GameDetailViewModel : ObservableObject
         _processLockChecker = processLockChecker ?? throw new ArgumentNullException(nameof(processLockChecker));
         _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
         _folderLauncher = folderLauncher ?? throw new ArgumentNullException(nameof(folderLauncher));
+        _coverArtService = coverArtService ?? throw new ArgumentNullException(nameof(coverArtService));
+        _coverBitmapCache = coverBitmapCache ?? throw new ArgumentNullException(nameof(coverBitmapCache));
         _getSettings = getSettings ?? throw new ArgumentNullException(nameof(getSettings));
         _saveGameAsync = saveGameAsync ?? throw new ArgumentNullException(nameof(saveGameAsync));
         _onSnapshotsChanged = onSnapshotsChanged ?? throw new ArgumentNullException(nameof(onSnapshotsChanged));
@@ -64,6 +71,12 @@ public sealed partial class GameDetailViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isLibraryEmpty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCover))]
+    private Bitmap? _coverBitmap;
+
+    public bool HasCover => CoverBitmap is not null;
 
     public ObservableCollection<string> ResolvedSavePaths { get; } = [];
 
@@ -147,6 +160,7 @@ public sealed partial class GameDetailViewModel : ObservableObject
         if (!string.Equals(previousId, game?.Id, StringComparison.OrdinalIgnoreCase))
         {
             BackupNote = string.Empty;
+            CoverBitmap = null;
         }
 
         Game = game;
@@ -156,11 +170,14 @@ public sealed partial class GameDetailViewModel : ObservableObject
 
         if (game is null)
         {
+            CoverBitmap = null;
             PrimarySavePath = "No save path configured";
             ExtraSavePathCount = 0;
             AllSavePathsTooltip = string.Empty;
             return;
         }
+
+        _ = LoadCoverArtAsync(game, ct);
 
         var resolved = _pathResolver.ResolvePaths(game.SavePaths);
         var displayPaths = resolved.Count > 0 ? resolved : game.SavePaths;
@@ -675,6 +692,32 @@ public sealed partial class GameDetailViewModel : ObservableObject
         ProgressText = string.IsNullOrWhiteSpace(transfer.CurrentFile)
             ? $"{transfer.ProcessedFiles} / {transfer.TotalFiles} files"
             : $"{transfer.ProcessedFiles} / {transfer.TotalFiles} · {transfer.CurrentFile}";
+    }
+
+    private async Task LoadCoverArtAsync(GameEntry game, CancellationToken ct)
+    {
+        try
+        {
+            var path = await _coverArtService.ResolveCoverImagePathAsync(game, ct);
+            if (ct.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var bitmap = await _coverBitmapCache.GetOrLoadAsync(path);
+            if (!ct.IsCancellationRequested)
+            {
+                CoverBitmap = bitmap;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by newer game selection.
+        }
+        catch
+        {
+            // Ignore non-fatal cover art errors.
+        }
     }
 
     private void ShowNotice(string text, bool isError, string? actionFolderPath = null)

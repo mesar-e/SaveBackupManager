@@ -1,10 +1,11 @@
 {
   "schemaVersion": 1,
-  "updatedAtUtc": "2026-11-30T00:00:00Z",
+  "updatedAtUtc": "2026-12-06T00:00:00Z",
   "games": [
     {
       "id": "cyberpunk-2077",
       "name": "Cyberpunk 2077",
+      "steamAppId": 1091500,
       "savePathTemplates": [
         "<winSavedGames>/CD Projekt Red/Cyberpunk 2077"
       ],
@@ -13,6 +14,7 @@
     {
       "id": "stellaris",
       "name": "Stellaris",
+      "steamAppId": 281990,
       "savePathTemplates": [
         "<winDocuments>/Paradox Interactive/Stellaris/save games"
       ],
@@ -21,6 +23,7 @@
     {
       "id": "deus-ex-mankind-divided",
       "name": "Deus Ex: Mankind Divided",
+      "steamAppId": 337000,
       "savePathTemplates": [
         "<winDocuments>/Deus Ex - Mankind Divided",
         "<steamUserdata>/337000/remote"
@@ -30,6 +33,7 @@
     {
       "id": "the-witcher-3-wild-hunt",
       "name": "The Witcher 3: Wild Hunt",
+      "steamAppId": 292030,
       "savePathTemplates": [
         "<winDocuments>/The Witcher 3/gamesaves"
       ],
@@ -38,6 +42,7 @@
     {
       "id": "elden-ring",
       "name": "Elden Ring",
+      "steamAppId": 1245620,
       "savePathTemplates": [
         "<winAppData>/EldenRing"
       ],
@@ -46,6 +51,7 @@
     {
       "id": "baldurs-gate-3",
       "name": "Baldur's Gate 3",
+      "steamAppId": 1086940,
       "savePathTemplates": [
         "<winLocalAppData>/Larian Studios/Baldur's Gate 3/PlayerProfiles/Public/Savegames"
       ],
@@ -54,6 +60,7 @@
     {
       "id": "skyrim-special-edition",
       "name": "Skyrim Special Edition",
+      "steamAppId": 489830,
       "savePathTemplates": [
         "<winDocuments>/My Games/Skyrim Special Edition/Saves",
         "<winDocuments>/My Games/Skyrim Special Edition GOG/Saves"
@@ -63,6 +70,7 @@
     {
       "id": "fallout-4",
       "name": "Fallout 4",
+      "steamAppId": 377160,
       "savePathTemplates": [
         "<winDocuments>/My Games/Fallout4/Saves"
       ],
@@ -71,6 +79,7 @@
     {
       "id": "starfield",
       "name": "Starfield",
+      "steamAppId": 1716740,
       "savePathTemplates": [
         "<winDocuments>/My Games/Starfield/Saves",
         "<winLocalAppData>/Packages/BethesdaSoftworks.ProjectGold_3275kfvn8vcwc/SystemAppData/wgs"
@@ -80,6 +89,7 @@
     {
       "id": "red-dead-redemption-2",
       "name": "Red Dead Redemption 2",
+      "steamAppId": 1174180,
       "savePathTemplates": [
         "<winDocuments>/Rockstar Games/Red Dead Redemption 2/Profiles"
       ],
@@ -88,6 +98,7 @@
     {
       "id": "grand-theft-auto-v",
       "name": "Grand Theft Auto V",
+      "steamAppId": 271590,
       "savePathTemplates": [
         "<winDocuments>/Rockstar Games/GTA V/Profiles"
       ],
@@ -96,6 +107,7 @@
     {
       "id": "hades",
       "name": "Hades",
+      "steamAppId": 1145360,
       "savePathTemplates": [
         "<winDocuments>/Saved Games/Hades"
       ],
@@ -104,6 +116,7 @@
     {
       "id": "hades-ii",
       "name": "Hades II",
+      "steamAppId": 1145350,
       "savePathTemplates": [
         "<winSavedGames>/Hades II"
       ],
@@ -112,6 +125,7 @@
     {
       "id": "hollow-knight",
       "name": "Hollow Knight",
+      "steamAppId": 367520,
       "savePathTemplates": [
         "<winLocalAppDataLow>/Team Cherry/Hollow Knight"
       ],
@@ -120,6 +134,7 @@
     {
       "id": "stardew-valley",
       "name": "Stardew Valley",
+      "steamAppId": 413150,
       "savePathTemplates": [
         "<winAppData>/StardewValley/Saves"
       ],
@@ -128,6 +143,7 @@
     {
       "id": "terraria",
       "name": "Terraria",
+      "steamAppId": 105600,
       "savePathTemplates": [
         "<winDocuments>/My Games/Terraria/Players",
         "<winDocuments>/My Games/Terraria/Worlds"
@@ -145,6 +161,7 @@
     {
       "id": "subnautica",
       "name": "Subnautica",
+      "steamAppId": 264710,
       "savePathTemplates": [
         "<winLocalAppDataLow>/Unknown Worlds/Subnautica/Subnautica/SavedGames",
         "<steamUserdata>/264710/remote"
@@ -154,6 +171,7 @@
     {
       "id": "valheim",
       "name": "Valheim",
+      "steamAppId": 892970,
       "savePathTemplates": [
         "<winLocalAppDataLow>/IronGate/Valheim/worlds_local",
         "<winLocalAppDataLow>/IronGate/Valheim/characters_local"
@@ -163,6 +181,7 @@
     {
       "id": "dark-souls-iii",
       "name": "Dark Souls III",
+      "steamAppId": 374320,
       "savePathTemplates": [
         "<winAppData>/DarkSoulsIII"
       ],
@@ -171,6 +190,7 @@
     {
       "id": "sekiro-shadows-die-twice",
       "name": "Sekiro: Shadows Die Twice",
+      "steamAppId": 814380,
       "savePathTemplates": [
         "<winAppData>/Sekiro"
       ],
@@ -179,6 +199,7 @@
     {
       "id": "monster-hunter-world",
       "name": "Monster Hunter: World",
+      "steamAppId": 582010,
       "savePathTemplates": [
         "<steamUserdata>/582010/remote"
       ],
@@ -187,6 +208,7 @@
     {
       "id": "resident-evil-4-2023",
       "name": "Resident Evil 4 (2023)",
+      "steamAppId": 2050650,
       "savePathTemplates": [
         "<steamUserdata>/2050650/remote/win64_save"
       ],
@@ -195,6 +217,7 @@
     {
       "id": "god-of-war",
       "name": "God of War",
+      "steamAppId": 1593500,
       "savePathTemplates": [
         "<winSavedGames>/God of War"
       ],
@@ -203,6 +226,7 @@
     {
       "id": "horizon-zero-dawn",
       "name": "Horizon Zero Dawn",
+      "steamAppId": 1151640,
       "savePathTemplates": [
         "<winDocuments>/Horizon Zero Dawn/Saved Game"
       ],
@@ -211,6 +235,7 @@
     {
       "id": "rimworld",
       "name": "RimWorld",
+      "steamAppId": 294100,
       "savePathTemplates": [
         "<winLocalAppDataLow>/Ludeon Studios/RimWorld by Ludeon Studios/Saves"
       ],
@@ -219,6 +244,7 @@
     {
       "id": "factorio",
       "name": "Factorio",
+      "steamAppId": 427520,
       "savePathTemplates": [
         "<winAppData>/Factorio/saves"
       ],
@@ -227,6 +253,7 @@
     {
       "id": "no-mans-sky",
       "name": "No Man's Sky",
+      "steamAppId": 275850,
       "savePathTemplates": [
         "<winAppData>/HelloGames/NMS"
       ],
@@ -235,6 +262,7 @@
     {
       "id": "palworld",
       "name": "Palworld",
+      "steamAppId": 1623730,
       "savePathTemplates": [
         "<winLocalAppData>/Pal/Saved/SaveGames"
       ],
@@ -243,6 +271,7 @@
     {
       "id": "hearts-of-iron-iv",
       "name": "Hearts of Iron IV",
+      "steamAppId": 394360,
       "savePathTemplates": [
         "<winDocuments>/Paradox Interactive/Hearts of Iron IV/save games"
       ],
@@ -251,6 +280,7 @@
     {
       "id": "crusader-kings-iii",
       "name": "Crusader Kings III",
+      "steamAppId": 1158310,
       "savePathTemplates": [
         "<winDocuments>/Paradox Interactive/Crusader Kings III/save games"
       ],
@@ -259,6 +289,7 @@
     {
       "id": "celeste",
       "name": "Celeste",
+      "steamAppId": 504230,
       "savePathTemplates": [
         "<winLocalAppDataLow>/Celeste/Saves",
         "<steamUserdata>/504230/remote"

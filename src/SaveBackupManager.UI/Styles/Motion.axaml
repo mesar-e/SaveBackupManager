@@ -1,7 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Tactile Press & Hover Feedback for Interactive Buttons -->
-  <Style Selector="Button.primary, Button.secondary, Button.ghost, Button.icon, Button.danger, Button.profile-tab">
+  <Style Selector="Button.primary, Button.secondary, Button.ghost, Button.icon, Button.danger, Button.profile-tab, Button.frosted">
     <Setter Property="RenderTransformOrigin" Value="50%,50%" />
     <Setter Property="RenderTransform" Value="scale(1)" />
     <Setter Property="Transitions">
@@ -13,7 +13,7 @@
     </Setter>
   </Style>
 
-  <Style Selector="Button.primary:pressed, Button.secondary:pressed, Button.ghost:pressed, Button.icon:pressed, Button.danger:pressed, Button.profile-tab:pressed">
+  <Style Selector="Button.primary:pressed, Button.secondary:pressed, Button.ghost:pressed, Button.icon:pressed, Button.danger:pressed, Button.profile-tab:pressed, Button.frosted:pressed">
     <Setter Property="RenderTransform" Value="scale(0.97)" />
   </Style>
 

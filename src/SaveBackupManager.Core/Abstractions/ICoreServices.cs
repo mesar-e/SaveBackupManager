@@ -94,3 +94,8 @@ public interface IGameDiscoveryService
         AppSettings settings,
         CancellationToken ct = default);
 }
+
+public interface ICoverArtService
+{
+    Task<string?> ResolveCoverImagePathAsync(GameEntry game, CancellationToken ct = default);
+}

@@ -49,7 +49,10 @@ public sealed record PathResolverEnvironment
         };
     }
 
-    private static IReadOnlyList<string> DiscoverSteamUserdataRoots()
+    private static IReadOnlyList<string> DiscoverSteamUserdataRoots() =>
+        DiscoverExistingSteamSubdirectories("userdata");
+
+    internal static IReadOnlyList<string> DiscoverExistingSteamSubdirectories(params string[] relativeSegments)
     {
         var candidates = new List<string>();
 
@@ -58,19 +61,19 @@ public sealed record PathResolverEnvironment
             var registrySteamPath = TryReadHkcuString(SteamRegistrySubKey, SteamRegistryValue);
             if (!string.IsNullOrWhiteSpace(registrySteamPath))
             {
-                candidates.Add(Path.Combine(registrySteamPath, "userdata"));
+                candidates.Add(Path.Combine([registrySteamPath, .. relativeSegments]));
             }
 
-            candidates.Add(@"C:\Program Files (x86)\Steam\userdata");
-            candidates.Add(@"C:\Program Files\Steam\userdata");
+            candidates.Add(Path.Combine([@"C:\Program Files (x86)\Steam", .. relativeSegments]));
+            candidates.Add(Path.Combine([@"C:\Program Files\Steam", .. relativeSegments]));
         }
         else
         {
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             if (!string.IsNullOrWhiteSpace(home))
             {
-                candidates.Add(Path.Combine(home, ".steam", "steam", "userdata"));
-                candidates.Add(Path.Combine(home, ".local", "share", "Steam", "userdata"));
+                candidates.Add(Path.Combine([home, ".steam", "steam", .. relativeSegments]));
+                candidates.Add(Path.Combine([home, ".local", "share", "Steam", .. relativeSegments]));
             }
         }
 

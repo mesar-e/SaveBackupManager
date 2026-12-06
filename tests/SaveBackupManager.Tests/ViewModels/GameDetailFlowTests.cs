@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SaveBackupManager.Core.Abstractions;
 using SaveBackupManager.Core.Models;
 using SaveBackupManager.Core.Services;
 using SaveBackupManager.Core.Storage;
@@ -76,7 +77,10 @@ public sealed class GameDetailFlowTests
             lockChecker,
             dialogs,
             folders,
-            manifestRepo);
+            manifestRepo,
+            new NullCoverArtService(),
+            new CoverBitmapCache(),
+            new ThemeService());
 
         await mainVm.InitializeAsync();
         if (mainVm.SelectedGame is not null)
@@ -235,5 +239,11 @@ public sealed class GameDetailFlowTests
             OpenedPaths.Add(path);
             return true;
         }
+    }
+
+    private sealed class NullCoverArtService : ICoverArtService
+    {
+        public Task<string?> ResolveCoverImagePathAsync(GameEntry game, CancellationToken ct = default) =>
+            Task.FromResult<string?>(null);
     }
 }

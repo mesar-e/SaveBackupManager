@@ -13,12 +13,14 @@ public sealed partial class GameEditorDialogViewModel : ObservableObject
     private readonly HashSet<string> _existingGameIds;
     private readonly IDialogService _dialogService;
     private readonly Func<string, string?, Task<string?>> _pickFolderAsync;
+    private readonly Func<string, string?, Task<string?>> _pickImageFileAsync;
 
     public GameEditorDialogViewModel(
         GameEntry? existingGame,
         IReadOnlyCollection<string> existingGameIds,
         IDialogService dialogService,
-        Func<string, string?, Task<string?>> pickFolderAsync)
+        Func<string, string?, Task<string?>> pickFolderAsync,
+        Func<string, string?, Task<string?>>? pickImageFileAsync = null)
     {
         _existingGame = existingGame;
         _existingGameIds = new HashSet<string>(
@@ -26,11 +28,13 @@ public sealed partial class GameEditorDialogViewModel : ObservableObject
             StringComparer.OrdinalIgnoreCase);
         _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
         _pickFolderAsync = pickFolderAsync ?? throw new ArgumentNullException(nameof(pickFolderAsync));
+        _pickImageFileAsync = pickImageFileAsync ?? ((_, _) => Task.FromResult<string?>(null));
 
         _name = existingGame?.Name ?? string.Empty;
         _processNamesText = existingGame is not null
             ? string.Join(", ", existingGame.ProcessNames)
             : string.Empty;
+        _customCoverPath = existingGame?.CustomCoverPath ?? string.Empty;
 
         if (existingGame is not null && existingGame.SavePaths.Count > 0)
         {
@@ -56,6 +60,12 @@ public sealed partial class GameEditorDialogViewModel : ObservableObject
 
     [ObservableProperty]
     private string _processNamesText;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCustomCover))]
+    private string _customCoverPath;
+
+    public bool HasCustomCover => !string.IsNullOrWhiteSpace(CustomCoverPath);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasValidationError))]
@@ -101,6 +111,22 @@ public sealed partial class GameEditorDialogViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task BrowseCoverAsync()
+    {
+        var picked = await _pickImageFileAsync("Select Cover Image", CustomCoverPath);
+        if (!string.IsNullOrWhiteSpace(picked))
+        {
+            CustomCoverPath = picked;
+        }
+    }
+
+    [RelayCommand]
+    private void ClearCover()
+    {
+        CustomCoverPath = string.Empty;
+    }
+
+    [RelayCommand]
     private void Save()
     {
         var trimmedName = Name.Trim();
@@ -131,6 +157,10 @@ public sealed partial class GameEditorDialogViewModel : ObservableObject
 
         ValidationError = null;
 
+        var trimmedCover = string.IsNullOrWhiteSpace(CustomCoverPath)
+            ? null
+            : CustomCoverPath.Trim();
+
         GameEntry entry;
         if (_existingGame is null)
         {
@@ -144,7 +174,8 @@ public sealed partial class GameEditorDialogViewModel : ObservableObject
                 ActiveProfile = "Default",
                 Profiles = ["Default"],
                 IsCustomGame = true,
-                IsUserCustomized = true
+                IsUserCustomized = true,
+                CustomCoverPath = trimmedCover
             };
         }
         else
@@ -157,7 +188,8 @@ public sealed partial class GameEditorDialogViewModel : ObservableObject
                 Name = trimmedName,
                 SavePaths = paths,
                 ProcessNames = processes,
-                IsUserCustomized = _existingGame.IsUserCustomized || pathsChanged || processesChanged
+                IsUserCustomized = _existingGame.IsUserCustomized || pathsChanged || processesChanged,
+                CustomCoverPath = trimmedCover
             };
         }
 

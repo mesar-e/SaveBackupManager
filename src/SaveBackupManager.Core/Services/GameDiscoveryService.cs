@@ -44,13 +44,19 @@ public sealed class GameDiscoveryService : IGameDiscoveryService
                 seenIds.Add(existing.Id);
             }
 
+            manifestById.TryGetValue(existing.Id, out var manifestEntry);
+
             if (existing.IsCustomGame || existing.IsUserCustomized)
             {
-                merged.Add(NormalizeProfiles(existing));
+                var preserved = NormalizeProfiles(existing);
+                if (manifestEntry is not null && preserved.SteamAppId is null && manifestEntry.SteamAppId is not null)
+                {
+                    preserved = preserved with { SteamAppId = manifestEntry.SteamAppId };
+                }
+
+                merged.Add(preserved);
                 continue;
             }
-
-            manifestById.TryGetValue(existing.Id, out var manifestEntry);
 
             var manifestDiskPaths = manifestEntry is not null
                 ? _pathResolver.ResolvePaths(manifestEntry.SavePathTemplates).Where(PathExistsOnDisk).ToList()
@@ -74,7 +80,8 @@ public sealed class GameDiscoveryService : IGameDiscoveryService
                     ProcessNames = manifestEntry.ProcessNames.ToList(),
                     SavePaths = manifestDiskPaths.Count > 0
                         ? manifestDiskPaths
-                        : existing.SavePaths.ToList()
+                        : existing.SavePaths.ToList(),
+                    SteamAppId = existing.SteamAppId ?? manifestEntry.SteamAppId
                 };
                 merged.Add(updated);
             }
@@ -110,7 +117,8 @@ public sealed class GameDiscoveryService : IGameDiscoveryService
                 ActiveProfile = "Default",
                 Profiles = ["Default"],
                 IsCustomGame = false,
-                IsUserCustomized = false
+                IsUserCustomized = false,
+                SteamAppId = manifestEntry.SteamAppId
             });
         }
 

@@ -1,28 +1,41 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Surfaces -->
-  <SolidColorBrush x:Key="BgCanvas" Color="#0E0F12" />
-  <SolidColorBrush x:Key="BgSurface" Color="#15171C" />
-  <SolidColorBrush x:Key="BgElevated" Color="#1D2028" />
-  <SolidColorBrush x:Key="BgElevatedHover" Color="#242833" />
-  <SolidColorBrush x:Key="BgSelected" Color="#1C2333" />
+  <!-- Surfaces (Ember Dark Default) -->
+  <SolidColorBrush x:Key="BgCanvas" Color="#17181E" />
+  <SolidColorBrush x:Key="BgSurface" Color="#22242D" />
+  <SolidColorBrush x:Key="BgElevated" Color="#282B36" />
+  <SolidColorBrush x:Key="BgElevatedHover" Color="#313441" />
+  <SolidColorBrush x:Key="BgSelected" Color="#2E2628" />
 
   <!-- Borders -->
-  <SolidColorBrush x:Key="BorderSubtle" Color="#262A34" />
-  <SolidColorBrush x:Key="BorderHover" Color="#353B49" />
-  <SolidColorBrush x:Key="BorderFocus" Color="#3B82F6" />
+  <SolidColorBrush x:Key="BorderSubtle" Color="#31343F" />
+  <SolidColorBrush x:Key="BorderHover" Color="#454957" />
+  <SolidColorBrush x:Key="BorderFocus" Color="#FF6B35" />
 
   <!-- Text -->
   <SolidColorBrush x:Key="TextPrimary" Color="#F3F4F6" />
-  <SolidColorBrush x:Key="TextSecondary" Color="#9CA3AF" />
-  <SolidColorBrush x:Key="TextMuted" Color="#6B7280" />
+  <SolidColorBrush x:Key="TextSecondary" Color="#8E92A4" />
+  <SolidColorBrush x:Key="TextMuted" Color="#6E7282" />
 
-  <!-- Single Bold Accent -->
-  <SolidColorBrush x:Key="AccentPrimary" Color="#3B82F6" />
-  <SolidColorBrush x:Key="AccentHover" Color="#2563EB" />
-  <SolidColorBrush x:Key="AccentPressed" Color="#1D4ED8" />
-  <SolidColorBrush x:Key="AccentSubtle" Color="#1A3B82F6" />
-  <SolidColorBrush x:Key="AccentBorderSubtle" Color="#403B82F6" />
+  <!-- Single Bold Accent (Ember Orange Default) -->
+  <SolidColorBrush x:Key="AccentPrimary" Color="#FF6B35" />
+  <SolidColorBrush x:Key="AccentHover" Color="#FF8153" />
+  <SolidColorBrush x:Key="AccentPressed" Color="#E65A28" />
+  <SolidColorBrush x:Key="AccentSubtle" Color="#24FF6B35" />
+  <SolidColorBrush x:Key="AccentBorderSubtle" Color="#55FF6B35" />
+
+  <!-- Hero Cover Gradients -->
+  <LinearGradientBrush x:Key="HeroFallbackBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+    <GradientStop Offset="0.0" Color="#422E2D" />
+    <GradientStop Offset="0.55" Color="#22242D" />
+    <GradientStop Offset="1.0" Color="#17181E" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="HeroScrimBrush" StartPoint="50%,0%" EndPoint="50%,100%">
+    <GradientStop Offset="0.0" Color="#4017181E" />
+    <GradientStop Offset="0.55" Color="#E017181E" />
+    <GradientStop Offset="1.0" Color="#FA17181E" />
+  </LinearGradientBrush>
 
   <!-- Semantic -->
   <SolidColorBrush x:Key="SemanticSuccess" Color="#22C55E" />
@@ -41,9 +54,10 @@
   <x:Double x:Key="FontSizeCaption">12</x:Double>
 
   <!-- Corner Radii -->
-  <CornerRadius x:Key="RadiusSm">6</CornerRadius>
-  <CornerRadius x:Key="RadiusMd">8</CornerRadius>
-  <CornerRadius x:Key="RadiusLg">12</CornerRadius>
+  <CornerRadius x:Key="RadiusSm">8</CornerRadius>
+  <CornerRadius x:Key="RadiusMd">10</CornerRadius>
+  <CornerRadius x:Key="RadiusLg">16</CornerRadius>
+  <CornerRadius x:Key="RadiusHero">20</CornerRadius>
   <CornerRadius x:Key="RadiusPill">999</CornerRadius>
 
   <!-- Crisp Vector Icon Geometries -->

@@ -19,7 +19,7 @@
               Background="{DynamicResource BgSurface}"
               BorderBrush="{DynamicResource BorderSubtle}"
               BorderThickness="0,0,1,0">
-        <Grid RowDefinitions="Auto,Auto,*">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
           <!-- Rail Header -->
           <Grid Grid.Row="0"
                 ColumnDefinitions="*,Auto"
@@ -39,20 +39,9 @@
                 <PathIcon Data="{DynamicResource IconPlus}" />
               </Button>
               <Button Classes="icon"
-                      ToolTip.Tip="Rescan Games"
-                      IsEnabled="{Binding !IsRescanning}"
-                      Command="{Binding RescanCommand}">
-                <PathIcon Data="{DynamicResource IconRefresh}" />
-              </Button>
-              <Button Classes="icon"
                       ToolTip.Tip="{Binding LayoutToggleTooltip}"
                       Command="{Binding ToggleLayoutModeCommand}">
                 <PathIcon Data="{DynamicResource IconLayoutCardGrid}" />
-              </Button>
-              <Button Classes="icon"
-                      ToolTip.Tip="Settings"
-                      Command="{Binding OpenSettingsCommand}">
-                <PathIcon Data="{DynamicResource IconSettings}" />
               </Button>
             </StackPanel>
           </Grid>
@@ -128,6 +117,37 @@
                          HorizontalAlignment="Center" />
             </StackPanel>
           </Grid>
+
+          <!-- Rail Footer Anchor -->
+          <Border Grid.Row="3"
+                  BorderBrush="{DynamicResource BorderSubtle}"
+                  BorderThickness="0,1,0,0"
+                  Padding="12,10">
+            <Grid ColumnDefinitions="*,Auto">
+              <Button Grid.Column="0"
+                      Classes="ghost"
+                      HorizontalAlignment="Left"
+                      IsEnabled="{Binding !IsRescanning}"
+                      Command="{Binding RescanCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{DynamicResource IconRefresh}"
+                            Width="13"
+                            Height="13"
+                            Foreground="{DynamicResource TextSecondary}" />
+                  <TextBlock Text="Rescan"
+                             FontSize="12"
+                             VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+
+              <Button Grid.Column="1"
+                      Classes="icon"
+                      ToolTip.Tip="Settings"
+                      Command="{Binding OpenSettingsCommand}">
+                <PathIcon Data="{DynamicResource IconSettings}" />
+              </Button>
+            </Grid>
+          </Border>
         </Grid>
       </Border>
 
@@ -194,61 +214,67 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:GameListItemViewModel">
                 <Button Classes="game-card"
-                        Width="310"
+                        Width="320"
+                        Height="196"
                         Margin="0,0,16,16"
                         Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenGameCardCommand}"
                         CommandParameter="{Binding}">
-                  <StackPanel Spacing="12">
-                    <!-- Title + Active Profile Pill -->
-                    <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Grid.Column="0"
-                                 Margin="0,0,10,0"
-                                 Text="{Binding Name}"
-                                 FontSize="{DynamicResource FontSizeSection}"
-                                 FontWeight="SemiBold"
-                                 Foreground="{DynamicResource TextPrimary}"
-                                 TextTrimming="CharacterEllipsis"
-                                 VerticalAlignment="Center" />
-                      <Border Grid.Column="1" Classes="profile-pill">
+                  <Panel>
+                    <!-- Layer 0: Fallback Gradient -->
+                    <Border Background="{DynamicResource HeroFallbackBrush}" />
+
+                    <!-- Layer 1: Cover Art -->
+                    <Image Source="{Binding CoverBitmap}"
+                           Stretch="UniformToFill"
+                           IsVisible="{Binding HasCover}" />
+
+                    <!-- Layer 2: Readability Scrim -->
+                    <Border Background="{DynamicResource HeroScrimBrush}" />
+
+                    <!-- Layer 3: Foreground Content -->
+                    <Grid Margin="18" RowDefinitions="Auto,*,Auto">
+                      <Border Grid.Row="0"
+                              Classes="frosted-pill"
+                              HorizontalAlignment="Right"
+                              Padding="10,3">
                         <TextBlock Text="{Binding ActiveProfile}"
                                    FontSize="11"
-                                   FontWeight="Medium"
-                                   Foreground="{DynamicResource AccentPrimary}" />
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}" />
                       </Border>
+
+                      <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0"
+                                    Spacing="4"
+                                    Margin="0,0,12,0"
+                                    VerticalAlignment="Bottom">
+                          <TextBlock Text="{Binding Name}"
+                                     FontSize="16"
+                                     FontWeight="SemiBold"
+                                     Foreground="{DynamicResource TextPrimary}"
+                                     TextTrimming="CharacterEllipsis" />
+                          <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding LastBackupText}"
+                                       FontSize="{DynamicResource FontSizeCaption}"
+                                       Foreground="{DynamicResource TextSecondary}" />
+                            <TextBlock Text="·"
+                                       FontSize="{DynamicResource FontSizeCaption}"
+                                       Foreground="{DynamicResource TextMuted}" />
+                            <TextBlock Text="{Binding SnapshotCountText}"
+                                       FontSize="{DynamicResource FontSizeCaption}"
+                                       Foreground="{DynamicResource TextSecondary}" />
+                          </StackPanel>
+                        </StackPanel>
+
+                        <Button Grid.Column="1"
+                                Classes="frosted"
+                                VerticalAlignment="Bottom"
+                                Content="Back Up"
+                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).QuickBackupCommand}"
+                                CommandParameter="{Binding}" />
+                      </Grid>
                     </Grid>
-
-                    <!-- Primary Save Path -->
-                    <TextBlock Text="{Binding PrimarySavePath}"
-                               FontSize="{DynamicResource FontSizeCaption}"
-                               Foreground="{DynamicResource TextMuted}"
-                               TextTrimming="CharacterEllipsis" />
-
-                    <!-- Footer: Metadata + Quick Backup -->
-                    <Grid ColumnDefinitions="*,Auto">
-                      <StackPanel Grid.Column="0"
-                                  Orientation="Horizontal"
-                                  Spacing="6"
-                                  VerticalAlignment="Center">
-                        <TextBlock Text="{Binding LastBackupText}"
-                                   FontSize="{DynamicResource FontSizeCaption}"
-                                   Foreground="{DynamicResource TextSecondary}" />
-                        <TextBlock Text="·"
-                                   FontSize="{DynamicResource FontSizeCaption}"
-                                   Foreground="{DynamicResource TextMuted}" />
-                        <TextBlock Text="{Binding SnapshotCountText}"
-                                   FontSize="{DynamicResource FontSizeCaption}"
-                                   Foreground="{DynamicResource TextSecondary}" />
-                      </StackPanel>
-
-                      <Button Grid.Column="1"
-                              Classes="secondary"
-                              Content="Back Up"
-                              Padding="12,6"
-                              FontSize="12"
-                              Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).QuickBackupCommand}"
-                              CommandParameter="{Binding}" />
-                    </Grid>
-                  </StackPanel>
+                  </Panel>
                 </Button>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

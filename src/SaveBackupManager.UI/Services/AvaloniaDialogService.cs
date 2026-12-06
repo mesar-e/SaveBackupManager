@@ -9,11 +9,13 @@ namespace SaveBackupManager.UI.Services;
 public sealed class AvaloniaDialogService : IDialogService
 {
     private readonly Func<Window?> _ownerProvider;
+    private readonly IThemeService _themeService;
     private readonly Stack<Window> _activeOwners = new();
 
-    public AvaloniaDialogService(Func<Window?> ownerProvider)
+    public AvaloniaDialogService(Func<Window?> ownerProvider, IThemeService themeService)
     {
         _ownerProvider = ownerProvider ?? throw new ArgumentNullException(nameof(ownerProvider));
+        _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
     }
 
     private Window? GetActiveOwner() =>
@@ -93,7 +95,8 @@ public sealed class AvaloniaDialogService : IDialogService
             existingGame,
             existingGameIds,
             this,
-            (title, startPath) => PickFolderAsync(dialog!, title, startPath));
+            (title, startPath) => PickFolderAsync(dialog!, title, startPath),
+            (title, startPath) => PickImageFileAsync(dialog!, title, startPath));
 
         dialog = new GameEditorDialog
         {
@@ -129,7 +132,8 @@ public sealed class AvaloniaDialogService : IDialogService
         var vm = new SettingsViewModel(
             currentSettings,
             (title, startPath) => PickFolderAsync(dialog!, title, startPath),
-            updateManifestAsync);
+            updateManifestAsync,
+            _themeService);
 
         dialog = new SettingsDialog
         {
@@ -139,7 +143,13 @@ public sealed class AvaloniaDialogService : IDialogService
         _activeOwners.Push(dialog);
         try
         {
-            return await dialog.ShowDialog<AppSettings?>(owner);
+            var result = await dialog.ShowDialog<AppSettings?>(owner);
+            if (result is null)
+            {
+                _themeService.ApplyTheme(currentSettings);
+            }
+
+            return result;
         }
         finally
         {
@@ -180,5 +190,47 @@ public sealed class AvaloniaDialogService : IDialogService
         });
 
         return folders.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    private static async Task<string?> PickImageFileAsync(
+        Window owner,
+        string title,
+        string? suggestedStartPath)
+    {
+        IStorageFolder? suggestedLocation = null;
+        if (!string.IsNullOrWhiteSpace(suggestedStartPath))
+        {
+            var candidateDir = File.Exists(suggestedStartPath)
+                ? Path.GetDirectoryName(suggestedStartPath)
+                : suggestedStartPath;
+
+            if (!string.IsNullOrWhiteSpace(candidateDir) && Directory.Exists(candidateDir))
+            {
+                try
+                {
+                    suggestedLocation = await owner.StorageProvider.TryGetFolderFromPathAsync(candidateDir);
+                }
+                catch
+                {
+                    suggestedLocation = null;
+                }
+            }
+        }
+
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            SuggestedStartLocation = suggestedLocation,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("Image Files")
+                {
+                    Patterns = ["*.jpg", "*.jpeg", "*.png", "*.webp"]
+                }
+            ]
+        });
+
+        return files.FirstOrDefault()?.TryGetLocalPath();
     }
 }

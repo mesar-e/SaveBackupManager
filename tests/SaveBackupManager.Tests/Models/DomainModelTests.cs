@@ -39,6 +39,32 @@ public sealed class DomainModelTests
         Assert.Equal(AppSettings.DefaultManifestUrl, settings.ManifestUrl);
         Assert.Null(settings.LastManifestUpdatedUtc);
         Assert.Equal(UiLayoutMode.MasterDetail, settings.LayoutMode);
+        Assert.Equal(ThemePreset.EmberDark, settings.ThemePreset);
+        Assert.Equal("#17181E", settings.BackgroundHex);
+        Assert.Equal("#F3F4F6", settings.ForegroundHex);
+        Assert.Equal("#FF6B35", settings.AccentHex);
+    }
+
+    [Fact]
+    public void AppSettings_RoundTripsThemePresetAndCustomColors()
+    {
+        var original = new AppSettings
+        {
+            ThemePreset = ThemePreset.Custom,
+            BackgroundHex = "#101218",
+            ForegroundHex = "#EAECEF",
+            AccentHex = "#10B981"
+        };
+
+        var json = JsonSerializer.Serialize(original, JsonOptions);
+        var restored = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
+
+        Assert.NotNull(restored);
+        Assert.Contains("\"Custom\"", json);
+        Assert.Equal(ThemePreset.Custom, restored.ThemePreset);
+        Assert.Equal("#101218", restored.BackgroundHex);
+        Assert.Equal("#EAECEF", restored.ForegroundHex);
+        Assert.Equal("#10B981", restored.AccentHex);
     }
 
     [Fact]

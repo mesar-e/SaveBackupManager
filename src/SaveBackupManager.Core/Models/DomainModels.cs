@@ -13,6 +13,8 @@ public sealed record GameEntry
     public List<string> Profiles { get; init; } = ["Default"];
     public bool IsCustomGame { get; init; }
     public bool IsUserCustomized { get; init; }
+    public int? SteamAppId { get; init; }
+    public string? CustomCoverPath { get; init; }
 }
 
 public sealed record GameLibraryFile
@@ -26,6 +28,16 @@ public enum UiLayoutMode
 {
     MasterDetail,
     CardGrid
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum ThemePreset
+{
+    EmberDark,
+    ObsidianBlue,
+    RoseSlate,
+    EmeraldNight,
+    Custom
 }
 
 public sealed record AppSettings
@@ -50,6 +62,13 @@ public sealed record AppSettings
 
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public UiLayoutMode LayoutMode { get; init; } = UiLayoutMode.MasterDetail;
+
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public ThemePreset ThemePreset { get; init; } = ThemePreset.EmberDark;
+
+    public string BackgroundHex { get; init; } = "#17181E";
+    public string ForegroundHex { get; init; } = "#F3F4F6";
+    public string AccentHex { get; init; } = "#FF6B35";
 }
 
 public sealed record ManifestEntry
@@ -58,6 +77,7 @@ public sealed record ManifestEntry
     public string Name { get; init; } = string.Empty;
     public List<string> SavePathTemplates { get; init; } = [];
     public List<string> ProcessNames { get; init; } = [];
+    public int? SteamAppId { get; init; }
 }
 
 public sealed record ManifestFile

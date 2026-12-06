@@ -23,139 +23,164 @@
           </StackPanel>
         </Button>
 
-        <!-- Header & Save Path -->
-        <StackPanel Spacing="10">
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Grid.Column="0"
-                       Text="{Binding Game.Name}"
-                       FontSize="{DynamicResource FontSizeTitle}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextPrimary}"
-                       TextTrimming="CharacterEllipsis"
-                       VerticalAlignment="Center"
-                       Margin="0,0,16,0" />
+        <!-- Hero Banner Card -->
+        <Border CornerRadius="{DynamicResource RadiusHero}"
+                MinHeight="186"
+                ClipToBounds="True"
+                BorderBrush="{DynamicResource BorderSubtle}"
+                BorderThickness="1">
+          <Panel>
+            <!-- Layer 0: Fallback Gradient -->
+            <Border Background="{DynamicResource HeroFallbackBrush}" />
 
-            <StackPanel Grid.Column="1"
-                        Orientation="Horizontal"
-                        Spacing="6"
-                        VerticalAlignment="Center">
-              <Button Classes="ghost"
-                      ToolTip.Tip="Open save folder in Explorer"
-                      Command="{Binding OpenSaveFolderCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <PathIcon Data="{DynamicResource IconExternalLink}"
+            <!-- Layer 1: Cover Image -->
+            <Image Source="{Binding CoverBitmap}"
+                   Stretch="UniformToFill"
+                   Opacity="0.55"
+                   IsVisible="{Binding HasCover}" />
+
+            <!-- Layer 2: Readability Scrim -->
+            <Border Background="{DynamicResource HeroScrimBrush}" />
+
+            <!-- Layer 3: Foreground Content -->
+            <StackPanel Margin="28,24" Spacing="16">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0"
+                           Text="{Binding Game.Name}"
+                           FontSize="26"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource TextPrimary}"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center"
+                           Margin="0,0,16,0" />
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Center">
+                  <Button Classes="frosted"
+                          ToolTip.Tip="Open save folder in Explorer"
+                          Command="{Binding OpenSaveFolderCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <PathIcon Data="{DynamicResource IconExternalLink}"
+                                Width="13"
+                                Height="13"
+                                Foreground="{DynamicResource TextPrimary}" />
+                      <TextBlock Text="Open Folder"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+
+                  <Button Classes="frosted"
+                          ToolTip.Tip="Edit game paths and process names"
+                          Command="{Binding EditGameCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <PathIcon Data="{DynamicResource IconEdit}"
+                                Width="13"
+                                Height="13"
+                                Foreground="{DynamicResource TextPrimary}" />
+                      <TextBlock Text="Edit"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+              </Grid>
+
+              <!-- Save Path Pill -->
+              <Border Classes="frosted-pill"
+                      HorizontalAlignment="Left"
+                      Padding="12,5"
+                      ToolTip.Tip="{Binding AllSavePathsTooltip}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{DynamicResource IconFolder}"
                             Width="13"
                             Height="13"
-                            Foreground="{DynamicResource TextSecondary}" />
-                  <TextBlock Text="Open Folder"
+                            Foreground="{DynamicResource TextSecondary}"
+                            VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding PrimarySavePath}"
+                             FontSize="{DynamicResource FontSizeCaption}"
+                             Foreground="{DynamicResource TextPrimary}"
+                             TextTrimming="CharacterEllipsis"
+                             MaxWidth="580"
                              VerticalAlignment="Center" />
+                  <Border Background="{DynamicResource AccentSubtle}"
+                          BorderBrush="{DynamicResource AccentBorderSubtle}"
+                          BorderThickness="1"
+                          CornerRadius="{DynamicResource RadiusPill}"
+                          Padding="7,1"
+                          IsVisible="{Binding HasExtraSavePaths}">
+                    <TextBlock Text="{Binding ExtraSavePathsText}"
+                               FontSize="11"
+                               FontWeight="Medium"
+                               Foreground="{DynamicResource AccentPrimary}" />
+                  </Border>
                 </StackPanel>
-              </Button>
+              </Border>
 
-              <Button Classes="ghost"
-                      ToolTip.Tip="Edit game paths and process names"
-                      Command="{Binding EditGameCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <PathIcon Data="{DynamicResource IconEdit}"
-                            Width="13"
-                            Height="13"
-                            Foreground="{DynamicResource TextSecondary}" />
-                  <TextBlock Text="Edit"
-                             VerticalAlignment="Center" />
+              <!-- Profile Switcher & Inline New Profile -->
+              <StackPanel Spacing="10">
+                <WrapPanel Orientation="Horizontal">
+                  <ItemsControl ItemsSource="{Binding Profiles}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ProfileChipViewModel">
+                        <Button Classes="profile-tab"
+                                Classes.active="{Binding IsActive}"
+                                Content="{Binding Name}"
+                                Margin="0,0,8,6"
+                                IsEnabled="{Binding !$parent[UserControl].((vm:GameDetailViewModel)DataContext).IsBusy}"
+                                Command="{Binding $parent[UserControl].((vm:GameDetailViewModel)DataContext).SelectProfileCommand}"
+                                CommandParameter="{Binding}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <Button Classes="frosted"
+                          Padding="10,5"
+                          Margin="0,0,0,6"
+                          IsVisible="{Binding !IsAddingProfile}"
+                          IsEnabled="{Binding !IsBusy}"
+                          Command="{Binding BeginAddProfileCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <PathIcon Data="{DynamicResource IconPlus}"
+                                Width="12"
+                                Height="12"
+                                Foreground="{DynamicResource TextPrimary}" />
+                      <TextBlock Text="New Profile"
+                                 FontSize="12"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </WrapPanel>
+
+                <!-- Inline New Profile Input -->
+                <StackPanel Spacing="6" IsVisible="{Binding IsAddingProfile}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBox Classes="search"
+                             Width="200"
+                             Watermark="Profile name..."
+                             Text="{Binding NewProfileName, Mode=TwoWay}" />
+                    <Button Classes="secondary"
+                            Content="Add"
+                            Padding="12,6"
+                            Command="{Binding ConfirmAddProfileCommand}" />
+                    <Button Classes="ghost"
+                            Content="Cancel"
+                            Command="{Binding CancelAddProfileCommand}" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding ProfileError}"
+                             FontSize="12"
+                             Foreground="{DynamicResource SemanticDanger}"
+                             IsVisible="{Binding HasProfileError}" />
                 </StackPanel>
-              </Button>
-            </StackPanel>
-          </Grid>
-
-          <!-- Save Path Row -->
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <PathIcon Data="{DynamicResource IconFolder}"
-                      Width="14"
-                      Height="14"
-                      Foreground="{DynamicResource TextMuted}"
-                      VerticalAlignment="Center" />
-            <TextBlock Text="{Binding PrimarySavePath}"
-                       ToolTip.Tip="{Binding AllSavePathsTooltip}"
-                       FontSize="{DynamicResource FontSizeCaption}"
-                       Foreground="{DynamicResource TextSecondary}"
-                       TextTrimming="CharacterEllipsis"
-                       MaxWidth="640"
-                       VerticalAlignment="Center" />
-            <Border Background="{DynamicResource BgElevated}"
-                    BorderBrush="{DynamicResource BorderSubtle}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource RadiusPill}"
-                    Padding="8,2"
-                    ToolTip.Tip="{Binding AllSavePathsTooltip}"
-                    IsVisible="{Binding HasExtraSavePaths}">
-              <TextBlock Text="{Binding ExtraSavePathsText}"
-                         FontSize="11"
-                         Foreground="{DynamicResource TextSecondary}" />
-            </Border>
-          </StackPanel>
-        </StackPanel>
-
-        <!-- Profile Switcher & Inline New Profile -->
-        <StackPanel Spacing="10">
-          <WrapPanel Orientation="Horizontal">
-            <ItemsControl ItemsSource="{Binding Profiles}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <WrapPanel Orientation="Horizontal" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:ProfileChipViewModel">
-                  <Button Classes="profile-tab"
-                          Classes.active="{Binding IsActive}"
-                          Content="{Binding Name}"
-                          Margin="0,0,8,6"
-                          IsEnabled="{Binding !$parent[UserControl].((vm:GameDetailViewModel)DataContext).IsBusy}"
-                          Command="{Binding $parent[UserControl].((vm:GameDetailViewModel)DataContext).SelectProfileCommand}"
-                          CommandParameter="{Binding}" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-
-            <Button Classes="ghost"
-                    Padding="10,5"
-                    Margin="0,0,0,6"
-                    IsVisible="{Binding !IsAddingProfile}"
-                    IsEnabled="{Binding !IsBusy}"
-                    Command="{Binding BeginAddProfileCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="5">
-                <PathIcon Data="{DynamicResource IconPlus}"
-                          Width="12"
-                          Height="12"
-                          Foreground="{DynamicResource TextSecondary}" />
-                <TextBlock Text="New Profile"
-                           FontSize="12"
-                           VerticalAlignment="Center" />
               </StackPanel>
-            </Button>
-          </WrapPanel>
-
-          <!-- Inline New Profile Input -->
-          <StackPanel Spacing="6" IsVisible="{Binding IsAddingProfile}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBox Classes="search"
-                       Width="200"
-                       Watermark="Profile name..."
-                       Text="{Binding NewProfileName, Mode=TwoWay}" />
-              <Button Classes="secondary"
-                      Content="Add"
-                      Padding="12,6"
-                      Command="{Binding ConfirmAddProfileCommand}" />
-              <Button Classes="ghost"
-                      Content="Cancel"
-                      Command="{Binding CancelAddProfileCommand}" />
             </StackPanel>
-            <TextBlock Text="{Binding ProfileError}"
-                       FontSize="12"
-                       Foreground="{DynamicResource SemanticDanger}"
-                       IsVisible="{Binding HasProfileError}" />
-          </StackPanel>
-        </StackPanel>
+          </Panel>
+        </Border>
 
         <!-- Primary Backup Action Bar -->
         <Border Background="{DynamicResource BgSurface}"

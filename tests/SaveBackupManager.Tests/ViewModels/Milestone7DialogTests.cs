@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using SaveBackupManager.Core.Abstractions;
 using SaveBackupManager.Core.Models;
 using SaveBackupManager.Core.Services;
 using SaveBackupManager.Core.Storage;
@@ -153,6 +154,56 @@ public sealed class Milestone7DialogTests
     }
 
     [Fact]
+    public void SettingsViewModel_LiveThemePreviewAndCancelRevert_WorksCleanly()
+    {
+        var initial = new AppSettings
+        {
+            ThemePreset = ThemePreset.EmberDark,
+            BackgroundHex = "#17181E",
+            ForegroundHex = "#F3F4F6",
+            AccentHex = "#FF6B35"
+        };
+
+        var spyTheme = new SpyThemeService();
+        var vm = new SettingsViewModel(
+            initial,
+            (_, _) => Task.FromResult<string?>(null),
+            _ => Task.FromResult(new ManifestUpdateResult(false, 0, null, null)),
+            spyTheme);
+
+        vm.ThemePreset = ThemePreset.EmeraldNight;
+        Assert.Equal("#101715", vm.BackgroundHex);
+        Assert.Equal("#10B981", vm.AccentHex);
+        Assert.Equal(("#101715", "#F0FDF4", "#10B981"), spyTheme.LastAppliedColors);
+
+        vm.AccentHex = "#22D3EE";
+        Assert.Equal(ThemePreset.Custom, vm.ThemePreset);
+        Assert.Equal(("#101715", "#F0FDF4", "#22D3EE"), spyTheme.LastAppliedColors);
+
+        AppSettings? cancelledResult = new AppSettings();
+        vm.CloseRequested += s => cancelledResult = s;
+        vm.CancelCommand.Execute(null);
+
+        Assert.Null(cancelledResult);
+        Assert.Equal(ThemePreset.EmberDark, spyTheme.LastRevertedSettings?.ThemePreset);
+    }
+
+    private sealed class SpyThemeService : IThemeService
+    {
+        private readonly ThemeService _inner = new();
+        public (string BackgroundHex, string ForegroundHex, string AccentHex)? LastAppliedColors { get; private set; }
+        public AppSettings? LastRevertedSettings { get; private set; }
+
+        public (string BackgroundHex, string ForegroundHex, string AccentHex) GetPresetColors(ThemePreset preset) =>
+            _inner.GetPresetColors(preset);
+
+        public void ApplyTheme(AppSettings settings) => LastRevertedSettings = settings;
+
+        public void ApplyColors(string backgroundHex, string foregroundHex, string accentHex) =>
+            LastAppliedColors = (backgroundHex, foregroundHex, accentHex);
+    }
+
+    [Fact]
     public async Task MainWindowViewModel_AddEditRemoveAndSettingsUpdate_PersistWithoutDeletingZipBackups()
     {
         using var fixture = new TempDirectoryFixture();
@@ -214,7 +265,10 @@ public sealed class Milestone7DialogTests
             new ProcessLockChecker(() => []),
             dialogs,
             new StubFolderLauncher(),
-            manifestRepo);
+            manifestRepo,
+            new NullCoverArtService(),
+            new CoverBitmapCache(),
+            new ThemeService());
 
         await mainVm.InitializeAsync();
         Assert.Empty(mainVm.FilteredGames);
@@ -313,5 +367,11 @@ public sealed class Milestone7DialogTests
             HttpRequestMessage request,
             CancellationToken cancellationToken) =>
             Task.FromResult(handler(request));
+    }
+
+    private sealed class NullCoverArtService : ICoverArtService
+    {
+        public Task<string?> ResolveCoverImagePathAsync(GameEntry game, CancellationToken ct = default) =>
+            Task.FromResult<string?>(null);
     }
 }

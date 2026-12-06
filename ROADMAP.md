@@ -53,3 +53,12 @@ Each milestone is scoped to 2–5 cohesive files with clear verification criteri
 - [x] Build `GameEditorDialog.axaml` + `GameEditorDialogViewModel` (add custom game, edit/add/remove multiple save paths with native folder picker, optional `.exe` process name, automatically flagging `IsUserCustomized = true`).
 - [x] Build `SettingsDialog.axaml` + `SettingsViewModel` (`BackupRoot` folder picker, compression level, process-check toggle, on-demand "Update Manifest" button with graceful offline handling).
 - [x] Verify Windows `win-x64` single-file publish (`dotnet publish`) and confirm the standalone `.exe` launches cleanly with embedded `manifest.json`.
+
+## Milestone 8: Visual & Motion Polish, Live Theme Customizer & Cover Art
+**Goal:** Elevate visual polish with the warm Ember Dark default palette, Steam/custom cover art hero banners and cards, and a live theme preset & custom hex customizer.
+
+- [x] Add `ThemePreset` + hex color fields to `AppSettings`, add `SteamAppId` / `CustomCoverPath` to `ManifestEntry` & `GameEntry`, update `manifest.json`, and implement `CoverArtService` (custom cover → local cache → Steam `librarycache` → Steam CDN / store search).
+- [x] Implement `ThemeService` (presets + live color derivation) and `CoverBitmapCache` (off-thread bitmap decoding).
+- [x] Upgrade `Tokens.axaml`, `Controls.axaml`, `MainWindow.axaml`, and `GameDetailView.axaml` to Ember Dark defaults, rounded vertical rail accent pill, frosted pills, and cover-art hero banner + cards.
+- [x] Add live theme customizer controls to `SettingsDialog` (with Cancel revert) and optional custom cover picker to `GameEditorDialog`.
+- [x] Add `CoverArtServiceTests` and theme/settings unit tests; verify `dotnet build`, `dotnet test`, `dotnet publish`, and live single-file `.exe` smoke test.

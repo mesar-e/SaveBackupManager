@@ -132,7 +132,7 @@
       </Border>
 
       <!-- Right Detail Pane -->
-      <views:GameDetailView Grid.Column="1" />
+      <views:GameDetailView Grid.Column="1" DataContext="{Binding Detail}" />
     </Grid>
 
     <!-- Mode 2: Card Grid Overview -->
@@ -293,6 +293,8 @@
     </Grid>
 
     <!-- Mode 3: Card Grid Drill-In -->
-    <views:GameDetailView IsVisible="{Binding IsCardGridDetailVisible}" />
+    <Panel IsVisible="{Binding IsCardGridDetailVisible}">
+      <views:GameDetailView DataContext="{Binding Detail}" />
+    </Panel>
   </Grid>
 </Window>

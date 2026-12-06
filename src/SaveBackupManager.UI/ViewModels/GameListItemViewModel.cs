@@ -11,7 +11,7 @@ public sealed partial class GameListItemViewModel : ObservableObject
         Game = game ?? throw new ArgumentNullException(nameof(game));
     }
 
-    public GameEntry Game { get; }
+    public GameEntry Game { get; private set; }
 
     public string Id => Game.Id;
     public string Name => Game.Name;
@@ -75,5 +75,18 @@ public sealed partial class GameListItemViewModel : ObservableObject
     {
         SnapshotCount = count;
         LastBackupUtc = lastBackupUtc;
+    }
+
+    public void UpdateGame(GameEntry updatedGame)
+    {
+        Game = updatedGame ?? throw new ArgumentNullException(nameof(updatedGame));
+        OnPropertyChanged(nameof(Game));
+        OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(ActiveProfile));
+        OnPropertyChanged(nameof(SavePaths));
+        OnPropertyChanged(nameof(PrimarySavePath));
+        OnPropertyChanged(nameof(ExtraSavePathCount));
+        OnPropertyChanged(nameof(HasExtraSavePaths));
+        OnPropertyChanged(nameof(ExtraSavePathsText));
     }
 }

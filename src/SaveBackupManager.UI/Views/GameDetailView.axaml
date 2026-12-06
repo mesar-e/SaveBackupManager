@@ -2,17 +2,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SaveBackupManager.UI.ViewModels"
              x:Class="SaveBackupManager.UI.Views.GameDetailView"
-             x:DataType="vm:MainWindowViewModel">
+             x:DataType="vm:GameDetailViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <Grid Margin="36,32">
-      <!-- Selected Game Detail Shell -->
+      <!-- Selected Game Detail -->
       <StackPanel Spacing="24"
-                  IsVisible="{Binding HasSelectedGame}">
+                  IsVisible="{Binding HasGame}">
         <!-- CardGrid Back Navigation -->
         <Button Classes="ghost"
                 HorizontalAlignment="Left"
-                IsVisible="{Binding IsCardGridDetailVisible}"
-                Command="{Binding BackToAllGamesCommand}">
+                IsVisible="{Binding ShowBackButton}"
+                Command="{Binding BackCommand}">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <PathIcon Data="{DynamicResource IconArrowLeft}"
                       Width="14"
@@ -23,21 +23,49 @@
           </StackPanel>
         </Button>
 
-        <!-- Header Row -->
+        <!-- Header & Save Path -->
         <StackPanel Spacing="10">
-          <StackPanel Orientation="Horizontal" Spacing="12">
-            <TextBlock Text="{Binding SelectedGame.Name}"
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0"
+                       Text="{Binding Game.Name}"
                        FontSize="{DynamicResource FontSizeTitle}"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextPrimary}"
-                       VerticalAlignment="Center" />
-            <Border Classes="profile-pill">
-              <TextBlock Text="{Binding SelectedGame.ActiveProfile}"
-                         FontSize="12"
-                         FontWeight="Medium"
-                         Foreground="{DynamicResource AccentPrimary}" />
-            </Border>
-          </StackPanel>
+                       TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center"
+                       Margin="0,0,16,0" />
+
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        VerticalAlignment="Center">
+              <Button Classes="ghost"
+                      ToolTip.Tip="Open save folder in Explorer"
+                      Command="{Binding OpenSaveFolderCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{DynamicResource IconExternalLink}"
+                            Width="13"
+                            Height="13"
+                            Foreground="{DynamicResource TextSecondary}" />
+                  <TextBlock Text="Open Folder"
+                             VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+
+              <Button Classes="ghost"
+                      ToolTip.Tip="Edit game paths and process names"
+                      Command="{Binding EditGameCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{DynamicResource IconEdit}"
+                            Width="13"
+                            Height="13"
+                            Foreground="{DynamicResource TextSecondary}" />
+                  <TextBlock Text="Edit"
+                             VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
 
           <!-- Save Path Row -->
           <StackPanel Orientation="Horizontal" Spacing="8">
@@ -46,8 +74,8 @@
                       Height="14"
                       Foreground="{DynamicResource TextMuted}"
                       VerticalAlignment="Center" />
-            <TextBlock Text="{Binding SelectedGame.PrimarySavePath}"
-                       ToolTip.Tip="{Binding SelectedGame.PrimarySavePath}"
+            <TextBlock Text="{Binding PrimarySavePath}"
+                       ToolTip.Tip="{Binding AllSavePathsTooltip}"
                        FontSize="{DynamicResource FontSizeCaption}"
                        Foreground="{DynamicResource TextSecondary}"
                        TextTrimming="CharacterEllipsis"
@@ -58,67 +86,329 @@
                     BorderThickness="1"
                     CornerRadius="{DynamicResource RadiusPill}"
                     Padding="8,2"
-                    IsVisible="{Binding SelectedGame.HasExtraSavePaths}">
-              <TextBlock Text="{Binding SelectedGame.ExtraSavePathsText}"
+                    ToolTip.Tip="{Binding AllSavePathsTooltip}"
+                    IsVisible="{Binding HasExtraSavePaths}">
+              <TextBlock Text="{Binding ExtraSavePathsText}"
                          FontSize="11"
                          Foreground="{DynamicResource TextSecondary}" />
             </Border>
           </StackPanel>
         </StackPanel>
 
-        <!-- Clean Surface Summary Card (Milestone 6 hosts live Backup / Profile / Snapshot flows here) -->
+        <!-- Profile Switcher & Inline New Profile -->
+        <StackPanel Spacing="10">
+          <WrapPanel Orientation="Horizontal">
+            <ItemsControl ItemsSource="{Binding Profiles}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ProfileChipViewModel">
+                  <Button Classes="profile-tab"
+                          Classes.active="{Binding IsActive}"
+                          Content="{Binding Name}"
+                          Margin="0,0,8,6"
+                          IsEnabled="{Binding !$parent[UserControl].((vm:GameDetailViewModel)DataContext).IsBusy}"
+                          Command="{Binding $parent[UserControl].((vm:GameDetailViewModel)DataContext).SelectProfileCommand}"
+                          CommandParameter="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Button Classes="ghost"
+                    Padding="10,5"
+                    Margin="0,0,0,6"
+                    IsVisible="{Binding !IsAddingProfile}"
+                    IsEnabled="{Binding !IsBusy}"
+                    Command="{Binding BeginAddProfileCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <PathIcon Data="{DynamicResource IconPlus}"
+                          Width="12"
+                          Height="12"
+                          Foreground="{DynamicResource TextSecondary}" />
+                <TextBlock Text="New Profile"
+                           FontSize="12"
+                           VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </WrapPanel>
+
+          <!-- Inline New Profile Input -->
+          <StackPanel Spacing="6" IsVisible="{Binding IsAddingProfile}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBox Classes="search"
+                       Width="200"
+                       Watermark="Profile name..."
+                       Text="{Binding NewProfileName, Mode=TwoWay}" />
+              <Button Classes="secondary"
+                      Content="Add"
+                      Padding="12,6"
+                      Command="{Binding ConfirmAddProfileCommand}" />
+              <Button Classes="ghost"
+                      Content="Cancel"
+                      Command="{Binding CancelAddProfileCommand}" />
+            </StackPanel>
+            <TextBlock Text="{Binding ProfileError}"
+                       FontSize="12"
+                       Foreground="{DynamicResource SemanticDanger}"
+                       IsVisible="{Binding HasProfileError}" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Primary Backup Action Bar -->
         <Border Background="{DynamicResource BgSurface}"
                 BorderBrush="{DynamicResource BorderSubtle}"
                 BorderThickness="1"
                 CornerRadius="{DynamicResource RadiusLg}"
-                Padding="24">
-          <StackPanel Spacing="16">
-            <TextBlock Text="Snapshots"
-                       FontSize="{DynamicResource FontSizeSection}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextPrimary}" />
+                Padding="20">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBox Grid.Column="0"
+                       Classes="search"
+                       Margin="0,0,12,0"
+                       Watermark="Optional backup note..."
+                       IsEnabled="{Binding !IsBusy}"
+                       Text="{Binding BackupNote, Mode=TwoWay}" />
 
-            <StackPanel Orientation="Horizontal" Spacing="24">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Backup Count"
-                           FontSize="{DynamicResource FontSizeCaption}"
-                           Foreground="{DynamicResource TextMuted}" />
-                <TextBlock Text="{Binding SelectedGame.SnapshotCountText}"
-                           FontSize="{DynamicResource FontSizeBody}"
-                           FontWeight="Medium"
-                           Foreground="{DynamicResource TextPrimary}" />
-              </StackPanel>
+              <Button Grid.Column="1"
+                      Classes="primary"
+                      Content="Back Up Now"
+                      IsEnabled="{Binding !IsBusy}"
+                      Command="{Binding BackupNowCommand}" />
+            </Grid>
 
-              <StackPanel Spacing="4">
-                <TextBlock Text="Last Backup"
-                           FontSize="{DynamicResource FontSizeCaption}"
-                           Foreground="{DynamicResource TextMuted}" />
-                <TextBlock Text="{Binding SelectedGame.LastBackupText}"
-                           FontSize="{DynamicResource FontSizeBody}"
-                           FontWeight="Medium"
-                           Foreground="{DynamicResource TextPrimary}" />
-              </StackPanel>
-            </StackPanel>
-
-            <Border Background="{DynamicResource BgCanvas}"
-                    BorderBrush="{DynamicResource BorderSubtle}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource RadiusMd}"
-                    Padding="16,12">
-              <TextBlock Text="Backup, profile switching, and clean-replace restore controls arrive in Milestone 6."
-                         FontSize="13"
+            <!-- Transfer Progress -->
+            <StackPanel Spacing="6" IsVisible="{Binding IsBusy}">
+              <ProgressBar Classes="transfer"
+                           Minimum="0"
+                           Maximum="100"
+                           Value="{Binding ProgressPercent}"
+                           IsIndeterminate="{Binding IsProgressIndeterminate}" />
+              <TextBlock Text="{Binding ProgressText}"
+                         FontSize="{DynamicResource FontSizeCaption}"
                          Foreground="{DynamicResource TextSecondary}"
-                         TextWrapping="Wrap" />
-            </Border>
+                         TextTrimming="CharacterEllipsis" />
+            </StackPanel>
           </StackPanel>
         </Border>
+
+        <!-- Inline Notice Banner -->
+        <Border Background="{DynamicResource BgSurface}"
+                BorderBrush="{DynamicResource BorderSubtle}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusMd}"
+                Padding="14,10"
+                IsVisible="{Binding HasInlineNotice}">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+            <Border Grid.Column="0"
+                    Width="6"
+                    Height="6"
+                    CornerRadius="3"
+                    Margin="0,0,10,0"
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource SemanticSuccess}"
+                    IsVisible="{Binding !IsNoticeError}" />
+            <Border Grid.Column="0"
+                    Width="6"
+                    Height="6"
+                    CornerRadius="3"
+                    Margin="0,0,10,0"
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource SemanticDanger}"
+                    IsVisible="{Binding IsNoticeError}" />
+
+            <TextBlock Grid.Column="1"
+                       Text="{Binding InlineNoticeText}"
+                       FontSize="13"
+                       Foreground="{DynamicResource TextPrimary}"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center" />
+
+            <Button Grid.Column="2"
+                    Classes="ghost"
+                    Content="Open Folder"
+                    Margin="8,0,4,0"
+                    IsVisible="{Binding HasNoticeActionFolder}"
+                    Command="{Binding OpenNoticeFolderCommand}" />
+
+            <Button Grid.Column="3"
+                    Classes="icon"
+                    Width="26"
+                    Height="26"
+                    ToolTip.Tip="Dismiss"
+                    Command="{Binding DismissNoticeCommand}">
+              <PathIcon Data="{DynamicResource IconClose}"
+                        Width="12"
+                        Height="12" />
+            </Button>
+          </Grid>
+        </Border>
+
+        <!-- Snapshots Section -->
+        <StackPanel Spacing="12">
+          <TextBlock Text="Snapshots"
+                     FontSize="{DynamicResource FontSizeSection}"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextPrimary}" />
+
+          <TextBlock Text="Loading snapshots..."
+                     FontSize="13"
+                     Foreground="{DynamicResource TextMuted}"
+                     IsVisible="{Binding IsLoadingSnapshots}" />
+
+          <Border Background="{DynamicResource BgSurface}"
+                  BorderBrush="{DynamicResource BorderSubtle}"
+                  BorderThickness="1"
+                  CornerRadius="{DynamicResource RadiusLg}"
+                  Padding="24"
+                  IsVisible="{Binding IsSnapshotsEmpty}">
+            <StackPanel Spacing="6" HorizontalAlignment="Center">
+              <TextBlock Text="No backups in this profile yet"
+                         FontSize="{DynamicResource FontSizeBody}"
+                         FontWeight="Medium"
+                         Foreground="{DynamicResource TextSecondary}"
+                         HorizontalAlignment="Center" />
+              <TextBlock Text="Click Back Up Now above to create your first snapshot."
+                         FontSize="12"
+                         Foreground="{DynamicResource TextMuted}"
+                         HorizontalAlignment="Center" />
+            </StackPanel>
+          </Border>
+
+          <ItemsControl ItemsSource="{Binding Snapshots}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SnapshotItemViewModel">
+                <Border Background="{DynamicResource BgSurface}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource RadiusLg}"
+                        Padding="18,16"
+                        Margin="0,0,0,10">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="6" Margin="0,0,16,0">
+                      <!-- Timestamp + Optional Pre-Restore Badge -->
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding TimestampText}"
+                                   FontSize="{DynamicResource FontSizeBody}"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource TextPrimary}"
+                                   VerticalAlignment="Center" />
+                        <Border Background="{DynamicResource WarningSubtle}"
+                                BorderBrush="{DynamicResource SemanticWarning}"
+                                BorderThickness="1"
+                                CornerRadius="{DynamicResource RadiusPill}"
+                                Padding="8,1"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding IsPreRestore}">
+                          <TextBlock Text="Pre-Restore"
+                                     FontSize="11"
+                                     FontWeight="Medium"
+                                     Foreground="{DynamicResource SemanticWarning}" />
+                        </Border>
+                      </StackPanel>
+
+                      <!-- Size & File Count -->
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding SizeText}"
+                                   ToolTip.Tip="{Binding RawSizeText}"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource TextSecondary}" />
+                        <TextBlock Text="·"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource TextMuted}" />
+                        <TextBlock Text="{Binding FileCountText}"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   Foreground="{DynamicResource TextSecondary}" />
+                      </StackPanel>
+
+                      <!-- Note Display -->
+                      <TextBlock Text="{Binding Note}"
+                                 FontSize="13"
+                                 Foreground="{DynamicResource TextSecondary}"
+                                 TextWrapping="Wrap"
+                                 IsVisible="{Binding !IsEditingNote}" />
+
+                      <!-- Inline Note Editor -->
+                      <StackPanel Orientation="Horizontal"
+                                  Spacing="8"
+                                  Margin="0,4,0,0"
+                                  IsVisible="{Binding IsEditingNote}">
+                        <TextBox Classes="search"
+                                 Width="260"
+                                 Watermark="Snapshot note..."
+                                 Text="{Binding EditingNoteText, Mode=TwoWay}" />
+                        <Button Classes="secondary"
+                                Content="Save"
+                                Padding="10,6"
+                                FontSize="12"
+                                Command="{Binding $parent[UserControl].((vm:GameDetailViewModel)DataContext).SaveSnapshotNoteCommand}"
+                                CommandParameter="{Binding}" />
+                        <Button Classes="ghost"
+                                Content="Cancel"
+                                Padding="8,6"
+                                FontSize="12"
+                                Command="{Binding $parent[UserControl].((vm:GameDetailViewModel)DataContext).CancelEditSnapshotNoteCommand}"
+                                CommandParameter="{Binding}" />
+                      </StackPanel>
+                    </StackPanel>
+
+                    <!-- Snapshot Row Actions -->
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="4"
+                                VerticalAlignment="Top">
+                      <Button Classes="secondary"
+                              Content="Restore"
+                              Padding="12,6"
+                              FontSize="12"
+                              IsEnabled="{Binding !$parent[UserControl].((vm:GameDetailViewModel)DataContext).IsBusy}"
+                              Command="{Binding $parent[UserControl].((vm:GameDetailViewModel)DataContext).RestoreSnapshotCommand}"
+                              CommandParameter="{Binding}" />
+
+                      <Button Classes="ghost"
+                              Content="Test Restore"
+                              Padding="10,6"
+                              FontSize="12"
+                              ToolTip.Tip="Extract snapshot into an isolated sandbox folder without modifying live saves"
+                              IsEnabled="{Binding !$parent[UserControl].((vm:GameDetailViewModel)DataContext).IsBusy}"
+                              Command="{Binding $parent[UserControl].((vm:GameDetailViewModel)DataContext).TestRestoreSnapshotCommand}"
+                              CommandParameter="{Binding}" />
+
+                      <Button Classes="icon"
+                              ToolTip.Tip="Edit Note"
+                              IsEnabled="{Binding !$parent[UserControl].((vm:GameDetailViewModel)DataContext).IsBusy}"
+                              Command="{Binding $parent[UserControl].((vm:GameDetailViewModel)DataContext).BeginEditSnapshotNoteCommand}"
+                              CommandParameter="{Binding}">
+                        <PathIcon Data="{DynamicResource IconEdit}"
+                                  Width="14"
+                                  Height="14" />
+                      </Button>
+
+                      <Button Classes="icon"
+                              ToolTip.Tip="Delete Snapshot"
+                              IsEnabled="{Binding !$parent[UserControl].((vm:GameDetailViewModel)DataContext).IsBusy}"
+                              Command="{Binding $parent[UserControl].((vm:GameDetailViewModel)DataContext).DeleteSnapshotCommand}"
+                              CommandParameter="{Binding}">
+                        <PathIcon Data="{DynamicResource IconTrash}"
+                                  Width="14"
+                                  Height="14" />
+                      </Button>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
       </StackPanel>
 
       <!-- No-Selection Empty State -->
       <StackPanel VerticalAlignment="Center"
                   HorizontalAlignment="Center"
                   Spacing="14"
-                  IsVisible="{Binding !HasSelectedGame}">
+                  IsVisible="{Binding !HasGame}">
         <TextBlock Text="Select a game to manage its backups"
                    FontSize="{DynamicResource FontSizeSection}"
                    FontWeight="Medium"
@@ -141,7 +431,7 @@
           <Button Classes="primary"
                   Content="+ Add Game"
                   HorizontalAlignment="Center"
-                  Command="{Binding AddGameCommand}" />
+                  Command="{Binding RequestAddGameCommand}" />
         </StackPanel>
       </StackPanel>
     </Grid>

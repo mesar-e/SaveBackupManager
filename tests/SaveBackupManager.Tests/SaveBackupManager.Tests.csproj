@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\SaveBackupManager.Core\SaveBackupManager.Core.csproj" />
+    <ProjectReference Include="..\..\src\SaveBackupManager.UI\SaveBackupManager.UI.csproj" />
   </ItemGroup>
 
   <ItemGroup>

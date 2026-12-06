@@ -1,0 +1,90 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SaveBackupManager.UI.ViewModels"
+        x:Class="SaveBackupManager.UI.Views.Dialogs.LockWarningDialog"
+        x:DataType="vm:LockWarningDialogViewModel"
+        Title="{Binding Title}"
+        Width="480"
+        MaxHeight="540"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgSurface}">
+  <Border Padding="24"
+          BorderBrush="{DynamicResource BorderSubtle}"
+          BorderThickness="1">
+    <StackPanel Spacing="16">
+      <StackPanel Spacing="6">
+        <TextBlock Text="{Binding Title}"
+                   FontSize="16"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextPrimary}"
+                   TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Subtitle}"
+                   FontSize="13"
+                   Foreground="{DynamicResource TextSecondary}"
+                   TextWrapping="Wrap" />
+      </StackPanel>
+
+      <!-- Running Processes Section -->
+      <Border Background="{DynamicResource WarningSubtle}"
+              BorderBrush="{DynamicResource SemanticWarning}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource RadiusMd}"
+              Padding="14,12"
+              IsVisible="{Binding HasRunningProcesses}">
+        <StackPanel Spacing="6">
+          <TextBlock Text="Running Game Processes"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource SemanticWarning}" />
+          <ItemsControl ItemsSource="{Binding RunningProcesses}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}"
+                           FontSize="13"
+                           Foreground="{DynamicResource TextPrimary}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Locked Files Section -->
+      <Border Background="{DynamicResource BgElevated}"
+              BorderBrush="{DynamicResource BorderSubtle}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource RadiusMd}"
+              Padding="14,12"
+              IsVisible="{Binding HasLockedFiles}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Locked Save Files"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource TextSecondary}" />
+          <ScrollViewer MaxHeight="180"
+                        HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding LockedFiles}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Text="{Binding}"
+                             FontSize="12"
+                             Foreground="{DynamicResource TextSecondary}"
+                             TextWrapping="Wrap"
+                             Margin="0,2" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+
+      <Button Classes="primary"
+              Content="OK"
+              HorizontalAlignment="Right"
+              IsDefault="True"
+              IsCancel="True"
+              Command="{Binding DismissCommand}" />
+    </StackPanel>
+  </Border>
+</Window>

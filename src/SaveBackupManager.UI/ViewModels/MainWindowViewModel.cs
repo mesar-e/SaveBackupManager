@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SaveBackupManager.Core.Abstractions;
 using SaveBackupManager.Core.Models;
+using SaveBackupManager.UI.Services;
 
 namespace SaveBackupManager.UI.ViewModels;
 
@@ -21,14 +22,35 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IGameLibraryStore gameLibraryStore,
         IGameDiscoveryService discoveryService,
         IBackupEngine backupEngine,
-        IPathResolver pathResolver)
+        IPathResolver pathResolver,
+        IProcessLockChecker processLockChecker,
+        IDialogService dialogService,
+        IFolderLauncher folderLauncher)
     {
         _settingsStore = settingsStore ?? throw new ArgumentNullException(nameof(settingsStore));
         _gameLibraryStore = gameLibraryStore ?? throw new ArgumentNullException(nameof(gameLibraryStore));
         _discoveryService = discoveryService ?? throw new ArgumentNullException(nameof(discoveryService));
         _backupEngine = backupEngine ?? throw new ArgumentNullException(nameof(backupEngine));
         _pathResolver = pathResolver ?? throw new ArgumentNullException(nameof(pathResolver));
+        ArgumentNullException.ThrowIfNull(processLockChecker);
+        ArgumentNullException.ThrowIfNull(dialogService);
+        ArgumentNullException.ThrowIfNull(folderLauncher);
+
+        Detail = new GameDetailViewModel(
+            backupEngine,
+            pathResolver,
+            processLockChecker,
+            dialogService,
+            folderLauncher,
+            getSettings: () => CurrentSettings,
+            saveGameAsync: SaveGameEntryAsync,
+            onSnapshotsChanged: OnSnapshotsChanged,
+            onBackRequested: BackToAllGames,
+            onAddGameRequested: AddGame,
+            onEditGameRequested: game => EditGameRequested?.Invoke(this, game));
     }
+
+    public GameDetailViewModel Detail { get; }
 
     public ObservableCollection<GameListItemViewModel> FilteredGames { get; } = [];
 
@@ -70,11 +92,32 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public string LayoutToggleTooltip => IsMasterDetailMode ? "Switch to Card Grid" : "Switch to Sidebar View";
 
     public event EventHandler? AddGameRequested;
+    public event EventHandler<GameEntry>? EditGameRequested;
     public event EventHandler? SettingsRequested;
 
     partial void OnSearchQueryChanged(string value)
     {
         ApplyFilter();
+    }
+
+    partial void OnSelectedGameChanged(GameListItemViewModel? value)
+    {
+        _ = Detail.LoadGameAsync(value?.Game);
+    }
+
+    partial void OnLayoutModeChanged(UiLayoutMode value)
+    {
+        SyncDetailFlags();
+    }
+
+    partial void OnIsCardGridDetailOpenChanged(bool value)
+    {
+        SyncDetailFlags();
+    }
+
+    partial void OnIsLoadingChanged(bool value)
+    {
+        SyncDetailFlags();
     }
 
     [RelayCommand]
@@ -96,6 +139,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             IsLoading = false;
             OnPropertyChanged(nameof(IsLibraryEmpty));
             OnPropertyChanged(nameof(IsSearchEmpty));
+            SyncDetailFlags();
         }
 
         _ = HydrateSnapshotSummariesAsync([.. _allGames], CurrentSettings);
@@ -123,6 +167,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             ReplaceGames(merged, previousSelectedId);
             OnPropertyChanged(nameof(IsLibraryEmpty));
             OnPropertyChanged(nameof(IsSearchEmpty));
+            SyncDetailFlags();
 
             _ = HydrateSnapshotSummariesAsync([.. _allGames], CurrentSettings);
         }
@@ -145,6 +190,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             SelectedGame ??= FilteredGames.FirstOrDefault();
         }
 
+        SyncDetailFlags();
         CurrentSettings = CurrentSettings with { LayoutMode = LayoutMode };
         await _settingsStore.SaveAsync(CurrentSettings);
     }
@@ -168,7 +214,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void QuickBackup(GameListItemViewModel? item)
+    private async Task QuickBackupAsync(GameListItemViewModel? item)
     {
         if (item is null)
         {
@@ -180,6 +226,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             IsCardGridDetailOpen = true;
         }
+
+        await Detail.LoadGameAsync(item.Game);
+        await Detail.BackupNowCommand.ExecuteAsync(null);
     }
 
     [RelayCommand]
@@ -192,6 +241,37 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void OpenSettings()
     {
         SettingsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private async Task SaveGameEntryAsync(GameEntry updated)
+    {
+        var existing = _allGames.FirstOrDefault(
+            g => string.Equals(g.Id, updated.Id, StringComparison.OrdinalIgnoreCase));
+
+        if (existing is not null)
+        {
+            existing.UpdateGame(updated);
+        }
+        else
+        {
+            _allGames.Add(new GameListItemViewModel(updated));
+            ApplyFilter(updated.Id);
+        }
+
+        await _gameLibraryStore.SaveAsync(_allGames.Select(g => g.Game).ToList());
+    }
+
+    private void OnSnapshotsChanged(string gameId, int snapshotCount, DateTimeOffset? latestUtc)
+    {
+        var item = _allGames.FirstOrDefault(
+            g => string.Equals(g.Id, gameId, StringComparison.OrdinalIgnoreCase));
+        item?.UpdateSnapshotSummary(snapshotCount, latestUtc);
+    }
+
+    private void SyncDetailFlags()
+    {
+        Detail.ShowBackButton = IsCardGridDetailVisible;
+        Detail.IsLibraryEmpty = IsLibraryEmpty;
     }
 
     private void ReplaceGames(IReadOnlyList<GameEntry> games, string? preserveSelectedId)
@@ -237,6 +317,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         OnPropertyChanged(nameof(IsLibraryEmpty));
         OnPropertyChanged(nameof(IsSearchEmpty));
+        SyncDetailFlags();
     }
 
     private async Task HydrateSnapshotSummariesAsync(

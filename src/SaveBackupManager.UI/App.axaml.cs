@@ -3,6 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using SaveBackupManager.Core.Services;
 using SaveBackupManager.Core.Storage;
+using SaveBackupManager.UI.Services;
 using SaveBackupManager.UI.ViewModels;
 using SaveBackupManager.UI.Views;
 
@@ -27,13 +28,18 @@ public partial class App : Application
             var contentHasher = new Sha256ContentHasher();
             var lockChecker = new ProcessLockChecker();
             var backupEngine = new ZipBackupEngine(pathResolver, contentHasher, lockChecker);
+            var folderLauncher = new OsFolderLauncher();
+            var dialogService = new AvaloniaDialogService(() => desktop.MainWindow);
 
             var mainVm = new MainWindowViewModel(
                 settingsStore,
                 gameLibraryStore,
                 discoveryService,
                 backupEngine,
-                pathResolver);
+                pathResolver,
+                lockChecker,
+                dialogService,
+                folderLauncher);
 
             var mainWindow = new MainWindow
             {

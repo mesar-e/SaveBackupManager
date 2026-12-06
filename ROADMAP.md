@@ -43,9 +43,9 @@ Each milestone is scoped to 2–5 cohesive files with clear verification criteri
 ## Milestone 6: Backup, Profile, Restore & Safety Prompt Flows
 **Goal:** Connect the right-hand detail pane to live backup, profile switching, snapshot management, and safety confirmation dialogs.
 
-- [ ] Build `GameDetailView.axaml` + `GameDetailViewModel` (save path display + Explorer shortcut, profile switcher + inline `+ New Profile`, primary `Back Up Now` CTA with inline note & progress, clean snapshot list).
-- [ ] Build lightweight confirmation dialogs (`ConfirmDialog.axaml` / `LockWarningDialog.axaml`) for SHA-256 duplicate prompt, running-game/file-lock block, and clean-replace restore confirmation.
-- [ ] Verify full end-to-end backup → duplicate prompt → modify save → backup → restore (+ pre-restore verification) flow in the live Avalonia app.
+- [x] Build `GameDetailView.axaml` + `GameDetailViewModel` (save path display + Explorer shortcut, profile switcher + inline `+ New Profile`, primary `Back Up Now` CTA with inline note & progress, clean snapshot list, and sandbox Test Restore).
+- [x] Build lightweight confirmation dialogs (`ConfirmDialog.axaml` / `LockWarningDialog.axaml`) for SHA-256 duplicate prompt, running-game/file-lock block, and clean-replace restore confirmation.
+- [x] Verify full end-to-end backup → duplicate prompt → modify save → backup → test restore → restore (+ pre-restore verification) flow and live Avalonia startup.
 
 ## Milestone 7: Manual Game/Path Editor, Settings & Single-File Publish
 **Goal:** Give users full manual control over games/paths/processes, configurable `BackupRoot` + on-demand manifest updates, and a verified single-file Windows release build.

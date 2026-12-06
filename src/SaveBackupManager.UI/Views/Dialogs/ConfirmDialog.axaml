@@ -1,0 +1,51 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SaveBackupManager.UI.ViewModels"
+        x:Class="SaveBackupManager.UI.Views.Dialogs.ConfirmDialog"
+        x:DataType="vm:ConfirmDialogViewModel"
+        Title="{Binding Title}"
+        Width="440"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgSurface}">
+  <Border Padding="24"
+          BorderBrush="{DynamicResource BorderSubtle}"
+          BorderThickness="1">
+    <StackPanel Spacing="16">
+      <TextBlock Text="{Binding Title}"
+                 FontSize="16"
+                 FontWeight="SemiBold"
+                 Foreground="{DynamicResource TextPrimary}"
+                 TextWrapping="Wrap" />
+
+      <TextBlock Text="{Binding Message}"
+                 FontSize="13"
+                 Foreground="{DynamicResource TextSecondary}"
+                 TextWrapping="Wrap"
+                 LineHeight="20" />
+
+      <StackPanel Orientation="Horizontal"
+                  HorizontalAlignment="Right"
+                  Spacing="10"
+                  Margin="0,8,0,0">
+        <Button Classes="ghost"
+                Content="{Binding CancelLabel}"
+                IsCancel="True"
+                Command="{Binding CancelCommand}" />
+
+        <Button Classes="primary"
+                Content="{Binding ConfirmLabel}"
+                IsDefault="True"
+                IsVisible="{Binding !IsDestructive}"
+                Command="{Binding ConfirmCommand}" />
+
+        <Button Classes="danger"
+                Content="{Binding ConfirmLabel}"
+                IsDefault="True"
+                IsVisible="{Binding IsDestructive}"
+                Command="{Binding ConfirmCommand}" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

@@ -482,15 +482,9 @@ public sealed class ZipBackupEngine : IBackupEngine
             var metadata = ReadAndValidateMetadata(archive);
             var sandboxSessionDir = Path.Combine(
                 sandboxRootPath,
-                PathSanitizer.SanitizeSegment(game.Name),
-                PathSanitizer.SanitizeSegment(metadata.ProfileName, "Default"),
-                PathSanitizer.SanitizeSegment(metadata.SnapshotId));
+                PathSanitizer.SanitizeSegment(game.Name));
 
-            var slotTargets = new Dictionary<int, string>();
-            foreach (var slot in metadata.Slots)
-            {
-                slotTargets[slot.Index] = Path.GetFullPath(Path.Combine(sandboxSessionDir, $"slot_{slot.Index}"));
-            }
+            var slotTargets = BuildSandboxSlotTargets(metadata, sandboxSessionDir);
 
             var (_, plannedEntries) = ValidateAndPlanRestore(archive, slotTargets);
             await ExecuteCleanReplaceAsync(archive, slotTargets, plannedEntries, progress, ct)
@@ -695,6 +689,40 @@ public sealed class ZipBackupEngine : IBackupEngine
             }
 
             targets[slot.Index] = Path.GetFullPath(resolved);
+        }
+
+        return targets;
+    }
+
+    private static Dictionary<int, string> BuildSandboxSlotTargets(
+        SnapshotMetadata metadata,
+        string sandboxSessionDir)
+    {
+        var targets = new Dictionary<int, string>();
+        if (metadata.Slots.Count == 1)
+        {
+            var singleSlot = metadata.Slots[0];
+            targets[singleSlot.Index] = Path.GetFullPath(sandboxSessionDir);
+            return targets;
+        }
+
+        var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        var usedLeaves = new HashSet<string>(comparer);
+
+        foreach (var slot in metadata.Slots.OrderBy(s => s.Index))
+        {
+            var trimmedOriginal = slot.OriginalPath
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var rawLeaf = Path.GetFileName(trimmedOriginal);
+            var leafName = PathSanitizer.SanitizeSegment(rawLeaf, $"slot_{slot.Index}");
+
+            if (!usedLeaves.Add(leafName))
+            {
+                leafName = $"{leafName}_slot{slot.Index}";
+                usedLeaves.Add(leafName);
+            }
+
+            targets[slot.Index] = Path.GetFullPath(Path.Combine(sandboxSessionDir, leafName));
         }
 
         return targets;

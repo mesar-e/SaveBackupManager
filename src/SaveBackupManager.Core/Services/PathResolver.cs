@@ -18,6 +18,8 @@ public sealed record PathResolverEnvironment
     public string LocalAppDataLow { get; init; } = string.Empty;
     public string SavedGames { get; init; } = string.Empty;
     public string Public { get; init; } = string.Empty;
+    public string ProgramData { get; init; } = string.Empty;
+    public string OsUserName { get; init; } = string.Empty;
     public IReadOnlyList<string> SteamUserdataRoots { get; init; } = [];
     public Func<string, string> ExpandEnvironmentVariables { get; init; } = Environment.ExpandEnvironmentVariables;
 
@@ -34,6 +36,8 @@ public sealed record PathResolverEnvironment
             ? string.Empty
             : Path.Combine(userProfile, "Saved Games");
         var publicDir = Environment.GetEnvironmentVariable("PUBLIC") ?? @"C:\Users\Public";
+        var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        var osUserName = Environment.UserName;
 
         return new PathResolverEnvironment
         {
@@ -44,6 +48,8 @@ public sealed record PathResolverEnvironment
             LocalAppDataLow = localAppDataLow,
             SavedGames = savedGames,
             Public = publicDir,
+            ProgramData = programData,
+            OsUserName = osUserName,
             SteamUserdataRoots = DiscoverSteamUserdataRoots(),
             ExpandEnvironmentVariables = Environment.ExpandEnvironmentVariables
         };
@@ -163,9 +169,13 @@ public sealed record PathResolverEnvironment
 public sealed partial class PathResolver : IPathResolver
 {
     private const string SteamUserdataToken = "<steamUserdata>";
+    private const string StoreUserIdToken = "<storeUserId>";
+    private const string UserIdToken = "<userId>";
+    private const int MaxWildcardDepth = 3;
 
     private readonly PathResolverEnvironment _env;
     private readonly (string Token, string Value)[] _placeholders;
+    private readonly IReadOnlyList<string> _steamUserdataAccountDirs;
 
     public PathResolver()
         : this(PathResolverEnvironment.CreateDefault())
@@ -178,13 +188,18 @@ public sealed partial class PathResolver : IPathResolver
         _placeholders =
         [
             ("<winUserProfile>", _env.UserProfile),
+            ("<home>", _env.UserProfile),
             ("<winDocuments>", _env.Documents),
             ("<winAppData>", _env.AppData),
             ("<winLocalAppData>", _env.LocalAppData),
             ("<winLocalAppDataLow>", _env.LocalAppDataLow),
             ("<winSavedGames>", _env.SavedGames),
-            ("<winPublic>", _env.Public)
+            ("<winPublic>", _env.Public),
+            ("<winProgramData>", _env.ProgramData),
+            ("<osUserName>", _env.OsUserName)
         ];
+
+        _steamUserdataAccountDirs = PrecomputeSteamAccountDirs(_env.SteamUserdataRoots);
     }
 
     public IReadOnlyList<string> ResolvePaths(IEnumerable<string> templates)
@@ -215,46 +230,62 @@ public sealed partial class PathResolver : IPathResolver
         return results;
     }
 
+    private static IReadOnlyList<string> PrecomputeSteamAccountDirs(IReadOnlyList<string> steamUserdataRoots)
+    {
+        if (steamUserdataRoots.Count == 0)
+        {
+            return [];
+        }
+
+        var accounts = new List<string>();
+        foreach (var root in steamUserdataRoots)
+        {
+            if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
+            {
+                continue;
+            }
+
+            try
+            {
+                foreach (var accountDir in Directory.EnumerateDirectories(root))
+                {
+                    var folderName = Path.GetFileName(accountDir);
+                    if (!string.IsNullOrEmpty(folderName) && folderName.All(char.IsAsciiDigit))
+                    {
+                        accounts.Add(accountDir);
+                    }
+                }
+            }
+            catch
+            {
+                // Skip unreadable root.
+            }
+        }
+
+        return accounts;
+    }
+
     private IEnumerable<string> ExpandTemplate(string template)
     {
         var steamIndex = template.IndexOf(SteamUserdataToken, StringComparison.OrdinalIgnoreCase);
         if (steamIndex >= 0)
         {
             var suffix = template[(steamIndex + SteamUserdataToken.Length)..].TrimStart('/', '\\');
-            foreach (var root in _env.SteamUserdataRoots)
+            foreach (var accountDir in _steamUserdataAccountDirs)
             {
-                if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
+                var combined = string.IsNullOrEmpty(suffix)
+                    ? accountDir
+                    : Path.Combine(accountDir, suffix);
+
+                var expanded = ExpandStandardAndEnv(combined);
+                if (expanded is null)
                 {
                     continue;
                 }
 
-                IEnumerable<string> subDirs;
-                try
+                foreach (var finalPath in ExpandWildcardIfNeeded(expanded))
                 {
-                    subDirs = Directory.EnumerateDirectories(root);
-                }
-                catch
-                {
-                    continue;
-                }
-
-                foreach (var accountDir in subDirs)
-                {
-                    var folderName = Path.GetFileName(accountDir);
-                    if (string.IsNullOrEmpty(folderName) || !folderName.All(char.IsAsciiDigit))
-                    {
-                        continue;
-                    }
-
-                    var combined = string.IsNullOrEmpty(suffix)
-                        ? accountDir
-                        : Path.Combine(accountDir, suffix);
-
-                    var expanded = ExpandStandardAndEnv(combined);
-                    if (expanded is not null)
-                    {
-                        yield return expanded;
-                    }
+                    yield return finalPath;
                 }
             }
 
@@ -262,9 +293,14 @@ public sealed partial class PathResolver : IPathResolver
         }
 
         var single = ExpandStandardAndEnv(template);
-        if (single is not null)
+        if (single is null)
         {
-            yield return single;
+            yield break;
+        }
+
+        foreach (var finalPath in ExpandWildcardIfNeeded(single))
+        {
+            yield return finalPath;
         }
     }
 
@@ -272,28 +308,169 @@ public sealed partial class PathResolver : IPathResolver
     {
         var expanded = input;
 
-        foreach (var (token, value) in _placeholders)
+        if (expanded.Contains('<'))
         {
-            if (!string.IsNullOrWhiteSpace(value) &&
-                expanded.Contains(token, StringComparison.OrdinalIgnoreCase))
+            foreach (var (token, value) in _placeholders)
             {
-                expanded = expanded.Replace(token, value, StringComparison.OrdinalIgnoreCase);
+                if (!string.IsNullOrWhiteSpace(value) &&
+                    expanded.Contains(token, StringComparison.OrdinalIgnoreCase))
+                {
+                    expanded = expanded.Replace(token, value, StringComparison.OrdinalIgnoreCase);
+                }
             }
         }
 
-        expanded = _env.ExpandEnvironmentVariables(expanded);
-
-        if (UnresolvedPlaceholderRegex().IsMatch(expanded))
+        if (expanded.Contains('%'))
         {
-            return null;
+            expanded = _env.ExpandEnvironmentVariables(expanded);
+        }
+
+        if (expanded.Contains('<'))
+        {
+            foreach (Match match in UnresolvedPlaceholderRegex().Matches(expanded))
+            {
+                if (!string.Equals(match.Value, StoreUserIdToken, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(match.Value, UserIdToken, StringComparison.OrdinalIgnoreCase))
+                {
+                    return null;
+                }
+            }
         }
 
         return expanded;
     }
 
+    private static IEnumerable<string> ExpandWildcardIfNeeded(string expanded)
+    {
+        if (!ContainsWildcard(expanded))
+        {
+            yield return expanded;
+            yield break;
+        }
+
+        var unified = expanded
+            .Replace('/', Path.DirectorySeparatorChar)
+            .Replace('\\', Path.DirectorySeparatorChar);
+
+        var root = Path.GetPathRoot(unified);
+        if (string.IsNullOrEmpty(root))
+        {
+            yield break;
+        }
+
+        var remainder = unified[root.Length..];
+        var segments = remainder.Split(
+            [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+            StringSplitOptions.RemoveEmptyEntries);
+
+        var firstWildcardIndex = -1;
+        for (var i = 0; i < segments.Length; i++)
+        {
+            if (IsWildcardSegment(segments[i]))
+            {
+                firstWildcardIndex = i;
+                break;
+            }
+        }
+
+        if (firstWildcardIndex < 0)
+        {
+            yield return expanded;
+            yield break;
+        }
+
+        var prefixPath = firstWildcardIndex == 0
+            ? root
+            : Path.Combine([root, .. segments[..firstWildcardIndex]]);
+
+        if (!Directory.Exists(prefixPath))
+        {
+            yield break;
+        }
+
+        foreach (var match in ExpandWildcardSegments(prefixPath, segments, firstWildcardIndex, wildcardDepth: 0))
+        {
+            yield return match;
+        }
+    }
+
+    private static IEnumerable<string> ExpandWildcardSegments(
+        string currentDir,
+        string[] segments,
+        int index,
+        int wildcardDepth)
+    {
+        if (index >= segments.Length)
+        {
+            yield return currentDir;
+            yield break;
+        }
+
+        var seg = segments[index];
+        if (IsWildcardSegment(seg))
+        {
+            if (wildcardDepth >= MaxWildcardDepth)
+            {
+                yield break;
+            }
+
+            var pattern = (string.Equals(seg, StoreUserIdToken, StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(seg, UserIdToken, StringComparison.OrdinalIgnoreCase))
+                ? "*"
+                : seg;
+
+            IEnumerable<string> subDirs;
+            try
+            {
+                subDirs = Directory.EnumerateDirectories(currentDir, pattern);
+            }
+            catch
+            {
+                yield break;
+            }
+
+            foreach (var subDir in subDirs)
+            {
+                foreach (var nested in ExpandWildcardSegments(subDir, segments, index + 1, wildcardDepth + 1))
+                {
+                    yield return nested;
+                }
+            }
+        }
+        else
+        {
+            var nextPath = Path.Combine(currentDir, seg);
+            if (index == segments.Length - 1)
+            {
+                if (Directory.Exists(nextPath) || File.Exists(nextPath))
+                {
+                    yield return nextPath;
+                }
+            }
+            else if (Directory.Exists(nextPath))
+            {
+                foreach (var nested in ExpandWildcardSegments(nextPath, segments, index + 1, wildcardDepth))
+                {
+                    yield return nested;
+                }
+            }
+        }
+    }
+
+    private static bool ContainsWildcard(string path) =>
+        path.Contains('*') ||
+        path.Contains(StoreUserIdToken, StringComparison.OrdinalIgnoreCase) ||
+        path.Contains(UserIdToken, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsWildcardSegment(string segment) =>
+        segment.Contains('*') ||
+        string.Equals(segment, StoreUserIdToken, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(segment, UserIdToken, StringComparison.OrdinalIgnoreCase);
+
     private static string? TryNormalize(string candidate)
     {
-        if (string.IsNullOrWhiteSpace(candidate))
+        if (string.IsNullOrWhiteSpace(candidate) ||
+            (candidate.Contains('<') && UnresolvedPlaceholderRegex().IsMatch(candidate)))
         {
             return null;
         }

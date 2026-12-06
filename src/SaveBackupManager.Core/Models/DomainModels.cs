@@ -43,7 +43,7 @@ public enum ThemePreset
 public sealed record AppSettings
 {
     public const string DefaultManifestUrl =
-        "https://raw.githubusercontent.com/mesar-e/SaveBackupManager/main/src/SaveBackupManager.Core/Resources/manifest.json";
+        "https://raw.githubusercontent.com/mtkennerly/ludusavi-manifest/master/data/manifest.yaml";
 
     public int SchemaVersion { get; init; } = 1;
 

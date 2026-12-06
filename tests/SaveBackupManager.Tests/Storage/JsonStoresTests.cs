@@ -89,7 +89,7 @@ public sealed class JsonStoresTests
     }
 
     [Fact]
-    public async Task ManifestRepository_LoadsEmbeddedManifestWithLegacyAndPopularGames()
+    public async Task ManifestRepository_LoadsEmbeddedGzippedManifestWithFullCatalog()
     {
         using var fixture = new TempDirectoryFixture();
         using var repo = new ManifestRepository(fixture.RootPath);
@@ -97,8 +97,9 @@ public sealed class JsonStoresTests
         var manifest = await repo.LoadAsync();
 
         Assert.Equal(1, manifest.SchemaVersion);
-        Assert.True(manifest.Games.Count >= 30);
-        Assert.Contains(manifest.Games, g => g.Id == "cyberpunk-2077");
+        Assert.True(manifest.Games.Count > 1000);
+        var cyberpunk = Assert.Single(manifest.Games, g => g.Id == "cyberpunk-2077");
+        Assert.Equal(1091500, cyberpunk.SteamAppId);
         Assert.Contains(manifest.Games, g => g.Id == "stellaris");
         Assert.Contains(manifest.Games, g => g.Id == "deus-ex-mankind-divided");
     }
@@ -183,6 +184,46 @@ public sealed class JsonStoresTests
 
         var updatedSettings = await settingsStore.LoadAsync();
         Assert.Equal(result.UpdatedAtUtc, updatedSettings.LastManifestUpdatedUtc);
+    }
+
+    [Fact]
+    public async Task ManifestRepository_UpdateFromRemoteYaml_ParsesAndSavesConvertedManifest()
+    {
+        using var fixture = new TempDirectoryFixture();
+        using var settingsStore = new JsonSettingsStore(fixture.RootPath);
+        const string yamlPayload = """
+            ---
+            "Remote Yaml Game":
+              files:
+                "<home>/Saved Games/RemoteYamlGame/<storeUserId>":
+                  tags:
+                    - save
+                  when:
+                    - os: windows
+              steam:
+                id: 998877
+            """;
+
+        using var httpClient = new HttpClient(new StubHttpMessageHandler(_ =>
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(yamlPayload, Encoding.UTF8, "text/yaml")
+            }));
+
+        using var repo = new ManifestRepository(fixture.RootPath, httpClient);
+        var settings = new AppSettings { ManifestUrl = "https://example.com/manifest.yaml" };
+
+        var result = await repo.UpdateFromRemoteAsync(settings, settingsStore);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(1, result.GameCount);
+        Assert.NotNull(result.UpdatedAtUtc);
+
+        var loaded = await repo.LoadAsync();
+        var game = Assert.Single(loaded.Games);
+        Assert.Equal("remote-yaml-game", game.Id);
+        Assert.Equal(998877, game.SteamAppId);
+        Assert.Equal(["<winUserProfile>/Saved Games/RemoteYamlGame/<storeUserId>"], game.SavePathTemplates);
     }
 
     [Fact]

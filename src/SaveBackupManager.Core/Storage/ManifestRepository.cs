@@ -1,12 +1,15 @@
+using System.IO.Compression;
 using System.Text.Json;
 using SaveBackupManager.Core.Abstractions;
 using SaveBackupManager.Core.Models;
+using SaveBackupManager.Core.Services;
+using YamlDotNet.Core;
 
 namespace SaveBackupManager.Core.Storage;
 
 public sealed class ManifestRepository : IManifestRepository, IDisposable
 {
-    private const string EmbeddedResourceName = "SaveBackupManager.Core.Resources.manifest.json";
+    private const string EmbeddedResourceName = "SaveBackupManager.Core.Resources.manifest.json.gz";
 
     private readonly string _cachedManifestPath;
     private readonly HttpClient _httpClient;
@@ -24,7 +27,7 @@ public sealed class ManifestRepository : IManifestRepository, IDisposable
 
         if (httpClient is null)
         {
-            _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
             _ownsHttpClient = true;
         }
         else
@@ -62,8 +65,9 @@ public sealed class ManifestRepository : IManifestRepository, IDisposable
                 $"Embedded manifest resource '{EmbeddedResourceName}' could not be found.");
         }
 
+        await using var gzip = new GZipStream(stream, CompressionMode.Decompress);
         var embedded = await JsonSerializer.DeserializeAsync<ManifestFile>(
-            stream,
+            gzip,
             AtomicJsonStorage.DefaultOptions,
             ct).ConfigureAwait(false);
 
@@ -86,8 +90,21 @@ public sealed class ManifestRepository : IManifestRepository, IDisposable
 
         try
         {
-            var json = await _httpClient.GetStringAsync(uri, ct).ConfigureAwait(false);
-            var manifest = JsonSerializer.Deserialize<ManifestFile>(json, AtomicJsonStorage.DefaultOptions);
+            await using var responseStream = await _httpClient.GetStreamAsync(uri, ct).ConfigureAwait(false);
+
+            ManifestFile? manifest;
+            if (uri.AbsolutePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+            {
+                manifest = await JsonSerializer.DeserializeAsync<ManifestFile>(
+                    responseStream,
+                    AtomicJsonStorage.DefaultOptions,
+                    ct).ConfigureAwait(false);
+            }
+            else
+            {
+                using var reader = new StreamReader(responseStream);
+                manifest = LudusaviManifestConverter.ConvertFromYaml(reader);
+            }
 
             if (manifest is null || manifest.SchemaVersion < 1 || manifest.Games.Count == 0)
             {
@@ -110,6 +127,10 @@ public sealed class ManifestRepository : IManifestRepository, IDisposable
             return new ManifestUpdateResult(false, 0, null, ex.Message);
         }
         catch (JsonException ex)
+        {
+            return new ManifestUpdateResult(false, 0, null, ex.Message);
+        }
+        catch (YamlException ex)
         {
             return new ManifestUpdateResult(false, 0, null, ex.Message);
         }

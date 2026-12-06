@@ -23,6 +23,16 @@ public sealed class GameDiscoveryService : IGameDiscoveryService
         ArgumentNullException.ThrowIfNull(settings);
 
         var manifest = await _manifestRepository.LoadAsync(ct).ConfigureAwait(false);
+        return await Task.Run(() => MergeEntries(manifest, existingGames, settings, ct), ct)
+            .ConfigureAwait(false);
+    }
+
+    private IReadOnlyList<GameEntry> MergeEntries(
+        ManifestFile manifest,
+        IReadOnlyList<GameEntry> existingGames,
+        AppSettings settings,
+        CancellationToken ct)
+    {
         var manifestById = new Dictionary<string, ManifestEntry>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in manifest.Games)
         {

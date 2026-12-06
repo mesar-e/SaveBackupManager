@@ -128,4 +128,45 @@ public sealed class PathResolverTests
         Assert.Equal(Path.Combine(env.SavedGames, "CD Projekt Red", "Cyberpunk 2077"), resolved[0]);
         Assert.DoesNotContain(resolved, p => p.Contains("unknownToken", StringComparison.OrdinalIgnoreCase));
     }
+
+    [Fact]
+    public void ResolvePaths_StoreUserIdAndGlobWildcards_ExpandExistingDirectoriesOnly()
+    {
+        using var fixture = new TempDirectoryFixture();
+        var userProfile = fixture.CreateSubDirectory("User");
+        var appData = fixture.CreateSubDirectory("User", "AppData", "Roaming");
+        var programData = fixture.CreateSubDirectory("ProgramData");
+
+        var gowrSave = fixture.CreateSubDirectory("User", "Saved Games", "God of War Ragnarök", "12345678");
+        var gowrSave2 = fixture.CreateSubDirectory("User", "Saved Games", "God of War Ragnarök", "87654321");
+        var globMatch = fixture.CreateSubDirectory("User", "AppData", "Roaming", "TestGame", "profile_alpha", "saves");
+        var progSave = fixture.CreateSubDirectory("ProgramData", "Vendor", "Saves");
+
+        var env = new PathResolverEnvironment
+        {
+            UserProfile = userProfile,
+            AppData = appData,
+            ProgramData = programData,
+            OsUserName = "PlayerOne"
+        };
+
+        var resolver = new PathResolver(env);
+
+        var resolvedGowr = resolver.ResolvePaths(["<winUserProfile>/Saved Games/God of War Ragnarök/<storeUserId>"]);
+        Assert.Equal(2, resolvedGowr.Count);
+        Assert.Contains(gowrSave, resolvedGowr);
+        Assert.Contains(gowrSave2, resolvedGowr);
+
+        var resolvedMissing = resolver.ResolvePaths(["<winUserProfile>/Saved Games/UninstalledGame/<storeUserId>"]);
+        Assert.Empty(resolvedMissing);
+
+        var resolvedGlob = resolver.ResolvePaths(["<winAppData>/TestGame/profile_*/saves"]);
+        Assert.Single(resolvedGlob);
+        Assert.Equal(globMatch, resolvedGlob[0]);
+
+        var resolvedExtras = resolver.ResolvePaths(["<winProgramData>/Vendor/Saves", "<winUserProfile>/<osUserName>"]);
+        Assert.Equal(2, resolvedExtras.Count);
+        Assert.Equal(progSave, resolvedExtras[0]);
+        Assert.Equal(Path.Combine(userProfile, "PlayerOne"), resolvedExtras[1]);
+    }
 }

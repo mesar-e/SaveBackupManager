@@ -359,14 +359,10 @@ public sealed class ZipBackupEngineTests
         Assert.Null(result.PreRestoreSnapshot);
         Assert.NotNull(result.RestoredOutputPath);
 
-        var expectedSandboxFile = Path.Combine(
-            sandboxRoot,
-            "Cyberpunk 2077",
-            "Default",
-            backup.Snapshot!.Metadata.SnapshotId,
-            "slot_0",
-            "save.dat");
+        var expectedSandboxDir = Path.Combine(sandboxRoot, "Cyberpunk 2077");
+        var expectedSandboxFile = Path.Combine(expectedSandboxDir, "save.dat");
 
+        Assert.Equal(expectedSandboxDir, result.RestoredOutputPath);
         Assert.True(File.Exists(expectedSandboxFile));
         Assert.Equal("snapshot-content", await File.ReadAllTextAsync(expectedSandboxFile));
         Assert.InRange(Math.Abs((File.GetLastWriteTimeUtc(expectedSandboxFile) - expectedTime).TotalSeconds), 0, 2.0);
@@ -374,6 +370,59 @@ public sealed class ZipBackupEngineTests
 
         var snapshots = await engine.ListSnapshotsAsync(game, "Default", settings);
         Assert.Single(snapshots);
+    }
+
+    [Fact]
+    public async Task RestoreToSandboxAsync_MultiSlot_UsesLeafNamesAndDisambiguatesCollisions()
+    {
+        using var fixture = new TempDirectoryFixture();
+        var engine = CreateEngine();
+        var backupRoot = fixture.CreateSubDirectory("Backups");
+
+        // Distinct leaf names
+        var playersDir = fixture.CreateSubDirectory("TerrariaLive", "Players");
+        var worldsDir = fixture.CreateSubDirectory("TerrariaLive", "Worlds");
+        await File.WriteAllTextAsync(Path.Combine(playersDir, "hero.plr"), "hero");
+        await File.WriteAllTextAsync(Path.Combine(worldsDir, "world.wld"), "world");
+
+        var distinctGame = new GameEntry
+        {
+            Id = "terraria",
+            Name = "Terraria",
+            SavePaths = [playersDir, worldsDir]
+        };
+        var settings = new AppSettings { BackupRootPath = backupRoot };
+        var distinctBackup = await engine.CreateBackupAsync(distinctGame, "Default", settings);
+        Assert.True(distinctBackup.Succeeded);
+
+        var sandboxRoot = fixture.CreateSubDirectory("Sandbox");
+        var distinctResult = await engine.RestoreToSandboxAsync(distinctGame, distinctBackup.Snapshot!, sandboxRoot);
+
+        Assert.True(distinctResult.Succeeded);
+        Assert.Equal(Path.Combine(sandboxRoot, "Terraria"), distinctResult.RestoredOutputPath);
+        Assert.Equal("hero", await File.ReadAllTextAsync(Path.Combine(sandboxRoot, "Terraria", "Players", "hero.plr")));
+        Assert.Equal("world", await File.ReadAllTextAsync(Path.Combine(sandboxRoot, "Terraria", "Worlds", "world.wld")));
+
+        // Colliding leaf names
+        var steamSaves = fixture.CreateSubDirectory("SlotA", "Saves");
+        var gogSaves = fixture.CreateSubDirectory("SlotB", "Saves");
+        await File.WriteAllTextAsync(Path.Combine(steamSaves, "a.sav"), "from-a");
+        await File.WriteAllTextAsync(Path.Combine(gogSaves, "b.sav"), "from-b");
+
+        var collidingGame = new GameEntry
+        {
+            Id = "skyrim",
+            Name = "Skyrim",
+            SavePaths = [steamSaves, gogSaves]
+        };
+        var collidingBackup = await engine.CreateBackupAsync(collidingGame, "Default", settings);
+        Assert.True(collidingBackup.Succeeded);
+
+        var collidingResult = await engine.RestoreToSandboxAsync(collidingGame, collidingBackup.Snapshot!, sandboxRoot);
+
+        Assert.True(collidingResult.Succeeded);
+        Assert.Equal("from-a", await File.ReadAllTextAsync(Path.Combine(sandboxRoot, "Skyrim", "Saves", "a.sav")));
+        Assert.Equal("from-b", await File.ReadAllTextAsync(Path.Combine(sandboxRoot, "Skyrim", "Saves_slot1", "b.sav")));
     }
 
     [Fact]

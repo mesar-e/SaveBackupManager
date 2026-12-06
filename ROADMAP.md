@@ -62,3 +62,11 @@ Each milestone is scoped to 2–5 cohesive files with clear verification criteri
 - [x] Upgrade `Tokens.axaml`, `Controls.axaml`, `MainWindow.axaml`, and `GameDetailView.axaml` to Ember Dark defaults, rounded vertical rail accent pill, frosted pills, and cover-art hero banner + cards.
 - [x] Add live theme customizer controls to `SettingsDialog` (with Cancel revert) and optional custom cover picker to `GameEditorDialog`.
 - [x] Add `CoverArtServiceTests` and theme/settings unit tests; verify `dotnet build`, `dotnet test`, `dotnet publish`, and live single-file `.exe` smoke test.
+
+## Milestone 9: Full 15,000+ Game Ludusavi Manifest & Wildcard Path Discovery
+**Goal:** Replace the 32-game starter manifest with the full Windows-filtered Ludusavi catalog (~14,700+ games) via a compact gzipped embedded resource, streaming YAML updates, and fast wildcard path expansion.
+
+- [x] Add `YamlDotNet`, implement streaming `LudusaviManifestConverter`, and update `AppSettings.DefaultManifestUrl` to Ludusavi's official `manifest.yaml`.
+- [x] Replace `Resources/manifest.json` with compact gzipped `Resources/manifest.json.gz` and update `ManifestRepository` to support `GZipStream` embedded fallback + streaming `.yaml`/`.json` remote updates.
+- [x] Upgrade `PathResolver` with `<storeUserId>`/`<userId>`/`*` wildcard directory expansion, `<winProgramData>`/`<home>`/`<osUserName>` tokens, pre-cached Steam userdata accounts, and offloaded `GameDiscoveryService` execution.
+- [x] Add `LudusaviManifestConverterTests`, wildcard `PathResolverTests`, and `ManifestRepository` YAML/GZip tests; verify `dotnet build`, `dotnet test`, and `dotnet publish`.
